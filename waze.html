@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ملاح بغداد • ملاحة وبحث فوري بأسلوب Waze</title>
+  <!-- خط Inter لدعم النصوص العربية واللاتينية بوضوح -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS للتصميم والواجهة العصرية المتجاوبة -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- مكتبة Leaflet لعرض الخرائط التفاعلية -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    /* ضبط الخط العام وملء كامل الشاشة بدون تمرير أفقي مزعج */
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      background-color: #0b1120;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* تحسين مظهر أزرار التكبير والتصغير لتنسجم مع طابع الملاحة الحديث */
+    .leaflet-control-zoom {
+      border: none !important;
+      box-shadow: 0 10px 25px rgba(2, 6, 23, 0.35) !important;
+      border-radius: 16px !important;
+      overflow: hidden;
+    }
+
+    .leaflet-control-zoom a {
+      background-color: rgba(15, 23, 42, 0.92) !important;
+      color: #f8fafc !important;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
+      width: 38px !important;
+      height: 38px !important;
+      line-height: 38px !important;
+      font-size: 18px !important;
+    }
+
+    .leaflet-control-zoom a:last-child {
+      border-bottom: none !important;
+    }
+
+    .leaflet-control-zoom a:hover {
+      background-color: #06b6d4 !important;
+      color: #082f49 !important;
+    }
+
+    /* تنسيق العلامات المخصصة على الخريطة بأسلوب Waze */
+    .custom-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      box-shadow: 0 8px 20px rgba(2, 6, 23, 0.42);
+      border: 3px solid #ffffff;
+      transition: transform 0.15s ease;
+    }
+
+    .custom-pin:hover {
+      transform: scale(1.08);
+    }
+
+    .pin-start {
+      background: linear-gradient(135deg, #10b981, #059669);
+    }
+
+    .pin-dest {
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+    }
+
+    .pin-waypoint {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+    }
+
+    /* شريط تمرير خفيف وأنيق */
+    .panel-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-900 relative select-none sm:select-auto">
+
+  <!-- حاوية الخريطة الكاملة -->
+  <div id="map" aria-label="خريطة بغداد التفاعلية بأسلوب Waze"></div>
+
+  <!-- لوحة التحكم العائمة المستوحاة من Waze -->
+  <aside
+    class="fixed bottom-2.5 left-2.5 right-2.5 sm:top-4 sm:right-4 sm:bottom-auto sm:left-auto sm:w-[430px] max-h-[74vh] sm:max-h-[calc(100vh-2rem)] overflow-y-auto panel-scroll z-20 rounded-3xl bg-slate-900/95 text-slate-100 backdrop-blur-xl border border-slate-700/70 shadow-[0_24px_60px_rgba(2,6,23,0.65)] p-4 sm:p-5 transition-all"
+  >
+    <!-- رأس اللوحة بأسلوب Waze -->
+    <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-800">
+      <div class="flex items-center gap-2.5">
+        <div class="h-10 w-10 rounded-2xl bg-gradient-to-br from-cyan-400 via-sky-500 to-indigo-600 flex items-center justify-center text-slate-950 font-extrabold text-lg shadow-lg shadow-cyan-500/20">
+          W
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">
+              بغداد ويز • ملاح شوارع بغداد
+            </h1>
+            <span class="rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30 px-2 py-0.5 text-[10px] font-bold">
+              بغداد
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-0.5">
+            ابحث عن الأحياء والشوارع، حدد المسار، وتجنب الازدحام فوراً
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- بطاقة إدخال نقطة البداية ونقطة النهاية مع البحث الفوري وعكس المسار -->
+    <div class="mt-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/80 p-3 space-y-2.5 relative">
+      <div class="flex items-stretch gap-2">
+        <!-- حقلا البداية والنهاية -->
+        <div class="flex-1 space-y-2 min-w-0">
+          <!-- نقطة البداية -->
+          <div class="relative">
+            <div class="flex items-center gap-2 rounded-xl bg-slate-900/90 border border-slate-700 focus-within:border-emerald-400 px-2.5 py-2 transition">
+              <span class="h-3 w-3 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_8px_rgba(52,211,153,0.7)]"></span>
+              <input
+                id="startSearchInput"
+                type="text"
+                autocomplete="off"
+                placeholder="نقطة البداية (حي، شارع، أو انقر بالخريطة)"
+                oninput="handleSearchInput('start', this.value)"
+                onfocus="handleSearchFocus('start')"
+                class="w-full bg-transparent text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none min-w-0"
+              />
+              <button
+                id="btnMyLocation"
+                type="button"
+                title="موقعي الحالي"
+                onclick="useCurrentLocation()"
+                class="shrink-0 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 px-2 py-1 text-[11px] font-bold transition cursor-pointer flex items-center gap-1"
+              >
+                <span>موقعي الحالي</span>
+              </button>
+            </div>
+
+            <!-- قائمة نتائج البحث الفوري لنقطة البداية -->
+            <div
+              id="startResultsDropdown"
+              class="hidden absolute left-0 right-0 top-[calc(100%+6px)] z-40 max-h-56 overflow-y-auto panel-scroll rounded-2xl bg-slate-900 border border-slate-600/90 shadow-2xl divide-y divide-slate-800"
+            ></div>
+          </div>
+
+          <!-- نقطة النهاية -->
+          <div class="relative">
+            <div class="flex items-center gap-2 rounded-xl bg-slate-900/90 border border-slate-700 focus-within:border-rose-400 px-2.5 py-2 transition">
+              <span class="h-3 w-3 rounded-full bg-rose-500 shrink-0 shadow-[0_0_8px_rgba(244,63,94,0.7)]"></span>
+              <input
+                id="destSearchInput"
+                type="text"
+                autocomplete="off"
+                placeholder="إلى أين في بغداد؟ (منطقة، ساحة، معلم...)"
+                oninput="handleSearchInput('dest', this.value)"
+                onfocus="handleSearchFocus('dest')"
+                class="w-full bg-transparent text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none min-w-0"
+              />
+              <button
+                type="button"
+                title="مسح الوجهة"
+                onclick="clearSinglePoint('dest')"
+                class="shrink-0 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 px-1.5 py-1 text-xs transition cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <!-- قائمة نتائج البحث الفوري لنقطة النهاية -->
+            <div
+              id="destResultsDropdown"
+              class="hidden absolute left-0 right-0 top-[calc(100%+6px)] z-40 max-h-56 overflow-y-auto panel-scroll rounded-2xl bg-slate-900 border border-slate-600/90 shadow-2xl divide-y divide-slate-800"
+            ></div>
+          </div>
+        </div>
+
+        <!-- زر عكس البداية والنهاية -->
+        <button
+          id="btnSwapPoints"
+          type="button"
+          title="عكس نقطة البداية والنهاية"
+          onclick="swapStartAndDest()"
+          class="w-11 shrink-0 rounded-2xl bg-slate-900 hover:bg-cyan-500/20 text-cyan-300 hover:text-cyan-200 border border-slate-700 hover:border-cyan-400/50 flex flex-col items-center justify-center gap-0.5 font-bold text-xs transition cursor-pointer"
+        >
+          <span class="text-base leading-none">⇅</span>
+          <span class="text-[10px]">عكس</span>
+        </button>
+      </div>
+
+      <!-- اقتراحات سريعة لأحياء ومعالم بغداد المعروفة -->
+      <div class="pt-1">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-semibold text-slate-400">
+            مناطق وأحياء بغداد السريعة (انقر لتعيين الوجهة أو البداية):
+          </span>
+          <span id="quickPickTargetLabel" class="text-[10px] font-bold text-rose-400">
+            الهدف: النهاية
+          </span>
+        </div>
+        <div id="quickBaghdadChips" class="flex items-center gap-1.5 overflow-x-auto panel-scroll pb-1"></div>
+      </div>
+    </div>
+
+    <!-- رسالة الحالة / الإرشاد -->
+    <div
+      id="statusBox"
+      role="status"
+      aria-live="polite"
+      class="mt-3 rounded-2xl bg-slate-800/90 text-slate-200 px-3.5 py-2.5 text-xs leading-relaxed border border-slate-700/80"
+    >
+      ابحث عن منطقة في بغداد أو انقر على الخريطة لتحديد <b>نقطة البداية</b> ثم <b>نقطة النهاية</b>.
+    </div>
+
+    <!-- أزرار أوضاع التفاعل (المسار / فرع مختصر / تحديد ازدحام) -->
+    <div class="mt-3 grid grid-cols-3 gap-1.5">
+      <button
+        id="btnModeRoute"
+        type="button"
+        onclick="setInteractionMode('route')"
+        class="p-2.5 rounded-xl text-[11px] sm:text-xs font-bold border transition flex items-center justify-center gap-1 bg-cyan-400 text-slate-950 border-cyan-300 shadow-sm cursor-pointer"
+      >
+        <span>البداية/النهاية</span>
+      </button>
+
+      <button
+        id="btnModeWaypoint"
+        type="button"
+        onclick="setInteractionMode('waypoint')"
+        class="p-2.5 rounded-xl text-[11px] sm:text-xs font-bold border transition flex items-center justify-center gap-1 bg-amber-500/15 text-amber-300 border-amber-500/30 hover:bg-amber-500/25 cursor-pointer"
+      >
+        <span>فرع مختصر</span>
+      </button>
+
+      <button
+        id="btnModeTraffic"
+        type="button"
+        onclick="setInteractionMode('traffic')"
+        class="p-2.5 rounded-xl text-[11px] sm:text-xs font-bold border transition flex items-center justify-center gap-1 bg-rose-500/15 text-rose-300 border-rose-500/30 hover:bg-rose-500/25 cursor-pointer"
+      >
+        <span>منطقة ازدحام</span>
+      </button>
+    </div>
+
+    <!-- لوحة إعدادات منطقة الازدحام اليدوية -->
+    <div
+      id="trafficControlsPanel"
+      class="mt-2.5 rounded-2xl bg-rose-950/35 border border-rose-500/30 p-3 space-y-2.5"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-bold text-rose-200">إدارة مناطق الازدحام في بغداد</span>
+        <span id="trafficZonesBadge" class="rounded-full bg-rose-500/20 text-rose-300 px-2 py-0.5 text-[11px] font-bold">
+          0 منطقة
+        </span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 text-[11px]">
+        <div>
+          <div class="flex justify-between text-slate-300 mb-1">
+            <span>نصف القطر</span>
+            <span id="trafficRadiusValue" class="font-bold text-rose-300">450 م</span>
+          </div>
+          <input
+            id="trafficRadiusSlider"
+            type="range"
+            min="150"
+            max="1500"
+            step="50"
+            value="450"
+            oninput="updateTrafficConfigUI()"
+            class="w-full accent-rose-500 cursor-pointer"
+          />
+        </div>
+
+        <div>
+          <label class="block text-slate-300 mb-1">شدة الازدحام</label>
+          <select
+            id="trafficSeveritySelect"
+            onchange="updateTrafficConfigUI()"
+            class="w-full rounded-xl bg-slate-900 border border-slate-700 text-slate-100 px-2 py-1.5 text-xs focus:outline-none focus:border-rose-400"
+          >
+            <option value="heavy">ازدحام شديد (تجنب قدر الإمكان)</option>
+            <option value="moderate">ازدحام متوسط (تأخير إضافي)</option>
+            <option value="blocked">مغلق / تحويل مروري</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="trafficZonesList" class="space-y-1.5 max-h-28 overflow-y-auto panel-scroll"></div>
+    </div>
+
+    <!-- أزرار التراجع وإعادة التعيين -->
+    <div class="mt-2.5 grid grid-cols-2 gap-2">
+      <button
+        id="btnUndo"
+        type="button"
+        onclick="undoLastAction()"
+        disabled
+        class="p-2.5 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+      >
+        تراجع عن آخر إجراء
+      </button>
+
+      <button
+        id="btnReset"
+        type="button"
+        onclick="resetAll()"
+        class="p-2.5 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-800/80 text-rose-300 hover:bg-rose-950/50 hover:border-rose-500/40 transition cursor-pointer"
+      >
+        إعادة تعيين الكل
+      </button>
+    </div>
+
+    <!-- بطاقة معلومات المسار النشط بأسلوب Waze + المسارات البديلة -->
+    <div id="routesSection" class="mt-4 hidden space-y-2.5">
+      <!-- بطاقة ملخص المسار المختار حالياً -->
+      <div
+        id="wazeHeroCard"
+        class="rounded-2xl bg-gradient-to-br from-cyan-500/15 via-slate-800/90 to-indigo-500/15 border border-cyan-400/35 p-3.5 shadow-inner"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span id="heroRouteBadge" class="rounded-full bg-cyan-400 text-slate-950 px-2.5 py-0.5 text-[11px] font-extrabold">
+            أسرع مسار مقترح
+          </span>
+          <span id="heroTrafficStatus" class="text-[11px] font-bold text-emerald-300">
+            الطريق سالك
+          </span>
+        </div>
+
+        <div class="mt-2.5 flex items-baseline justify-between gap-2">
+          <div>
+            <div id="heroDurationPrimary" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              -- د
+            </div>
+            <div id="heroDurationSeconds" class="text-[11px] text-cyan-300 font-medium mt-0.5">
+              الزمن الدقيق: -- ثانية
+            </div>
+          </div>
+
+          <div class="text-left">
+            <div id="heroDistanceKm" class="text-lg sm:text-xl font-extrabold text-cyan-300">
+              -- كم
+            </div>
+            <div id="heroRouteSummary" class="text-[11px] text-slate-300 max-w-[190px] truncate mt-0.5">
+              عبر شوارع بغداد
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- قائمة المسارات المتاحة للتنقل السريع بينها -->
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-bold text-slate-300">المسارات والبدائل</h2>
+        <span id="routesHint" class="text-[11px] text-slate-400">اضغط للتبديل</span>
+      </div>
+      <div id="routesList" class="space-y-2"></div>
+    </div>
+
+    <!-- ملاحظة النموذج الأولي والخدمات التجريبية -->
+    <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] leading-relaxed text-slate-400">
+      <span class="font-bold text-slate-300">ملاحظة:</span> نموذج أولي تفاعلي لاختبار الملاحة والازدحام في بغداد يعتمد على بيانات <span class="font-mono text-slate-300">OpenStreetMap</span> وخدمة البحث <span class="font-mono text-slate-300">Nominatim</span> ومحرك التوجيه العام <span class="font-mono text-slate-300">OSRM</span>، ولا يُعد بديلاً رسمياً معتمداً للملاحة أو للحالات الحرجة.
+    </div>
+  </aside>
+
+  <script>
+    /**
+     * قائمة أحياء ومناطق ومعالم معروفة في بغداد للوصول السريع والبحث الفوري الموثوق
+     */
+    const BAGHDAD_PRESETS = [
+      { name: 'الكرادة', subtitle: 'حي الكرادة • الرصافة، بغداد', lat: 33.3076, lng: 44.4267 },
+      { name: 'المنصور', subtitle: 'حي المنصور • الكرخ، بغداد', lat: 33.3128, lng: 44.3422 },
+      { name: 'الأعظمية', subtitle: 'قضاء الأعظمية • الرصافة، بغداد', lat: 33.3686, lng: 44.3589 },
+      { name: 'الكاظمية', subtitle: 'قضاء الكاظمية • الكرخ، بغداد', lat: 33.3790, lng: 44.3396 },
+      { name: 'الجادرية', subtitle: 'منطقة الجادرية • الكرخ، بغداد', lat: 33.2764, lng: 44.3758 },
+      { name: 'زيونة', subtitle: 'حي زيونة • الرصافة، بغداد', lat: 33.3267, lng: 44.4556 },
+      { name: 'الدورة', subtitle: 'منطقة الدورة • الكرخ، بغداد', lat: 33.2435, lng: 44.3894 },
+      { name: 'العامرية', subtitle: 'حي العامرية • الكرخ، بغداد', lat: 33.2975, lng: 44.2747 },
+      { name: 'شارع فلسطين', subtitle: 'شارع فلسطين • الرصافة، بغداد', lat: 33.3472, lng: 44.4175 },
+      { name: 'ساحة التحرير', subtitle: 'ساحة التحرير • مركز بغداد', lat: 33.3289, lng: 44.4034 }
+    ];
+
+    /**
+     * حالة التطبيق العامة
+     */
+    const state = {
+      startPoint: null,          // { lat, lng, label }
+      destPoint: null,           // { lat, lng, label }
+      waypoints: [],             // [{ lat, lng }]
+      trafficZones: [],          // [{ id, lat, lng, radius, severity, label }]
+      mode: 'route',             // 'route' | 'waypoint' | 'traffic'
+      activeSearchField: 'dest', // 'start' | 'dest'
+      historyStack: [],          // لتتبع الإجراءات ودعم التراجع
+      routesData: [],            // قائمة المسارات المحسوبة والمقيمة
+      selectedRouteIndex: 0
+    };
+
+    // مراجع الخريطة والعلامات والطبقات
+    let map = null;
+    let startMarker = null;
+    let destMarker = null;
+    let waypointMarkers = [];
+    let trafficLayers = [];
+    let routeLayers = [];
+    let searchDebounceTimer = null;
+
+    /**
+     * تهيئة الخريطة وتمركزها على بغداد
+     */
+    function initMap() {
+      try {
+        map = L.map('map', {
+          center: [33.3152, 44.3661],
+          zoom: 12,
+          zoomControl: true
+        });
+
+        map.zoomControl.setPosition('topleft');
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; مساهمو <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+        }).addTo(map);
+
+        map.on('click', handleMapClick);
+
+        // إغلاق قوائم البحث عند النقر خارج حقول البحث
+        document.addEventListener('click', (event) => {
+          const startInput = document.getElementById('startSearchInput');
+          const destInput = document.getElementById('destSearchInput');
+          const startDrop = document.getElementById('startResultsDropdown');
+          const destDrop = document.getElementById('destResultsDropdown');
+
+          if (startInput && startDrop && !startInput.contains(event.target) && !startDrop.contains(event.target)) {
+            startDrop.classList.add('hidden');
+          }
+          if (destInput && destDrop && !destInput.contains(event.target) && !destDrop.contains(event.target)) {
+            destDrop.classList.add('hidden');
+          }
+        });
+
+        // إعادة ضبط حجم الخريطة عند تغيير أبعاد النافذة
+        window.addEventListener('resize', () => {
+          if (map) {
+            map.invalidateSize();
+          }
+        });
+
+        renderQuickBaghdadChips();
+        updateTrafficConfigUI();
+        updateUndoButtonState();
+      } catch (err) {
+        console.error('Map init error:', err);
+        showStatus('تعذر تهيئة الخريطة حالياً. يرجى تحديث الصفحة.', 'error');
+      }
+    }
+
+    /**
+     * عرض الشرائح السريعة لأشهر مناطق وأحياء بغداد
+     */
+    function renderQuickBaghdadChips() {
+      const container = document.getElementById('quickBaghdadChips');
+      if (!container) return;
+
+      container.innerHTML = '';
+      BAGHDAD_PRESETS.forEach((place) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.onclick = () => handleQuickPresetClick(place);
+        chip.className =
+          'shrink-0 rounded-full bg-slate-900/90 hover:bg-cyan-500/20 text-slate-200 hover:text-cyan-200 border border-slate-700 hover:border-cyan-400/50 px-3 py-1 text-[11px] font-semibold transition cursor-pointer';
+        chip.textContent = place.name;
+        container.appendChild(chip);
+      });
+    }
+
+    /**
+     * تعيين منطقة من الشرائح السريعة كنقطة بداية أو نهاية حسب الحقل النشط أو حالة النقاط
+     */
+    async function handleQuickPresetClick(place) {
+      let targetField = state.activeSearchField;
+      if (!state.startPoint && targetField === 'dest') {
+        targetField = 'start';
+      }
+
+      if (targetField === 'start') {
+        await setEndpoint('start', { lat: place.lat, lng: place.lng, label: place.name }, true);
+        state.activeSearchField = 'dest';
+        updateQuickPickTargetLabel();
+      } else {
+        await setEndpoint('dest', { lat: place.lat, lng: place.lng, label: place.name }, true);
+      }
+    }
+
+    /**
+     * تحديث مؤشر الهدف السريع (البداية أم النهاية)
+     */
+    function updateQuickPickTargetLabel() {
+      const labelEl = document.getElementById('quickPickTargetLabel');
+      if (!labelEl) return;
+
+      if (state.activeSearchField === 'start') {
+        labelEl.textContent = 'الهدف: البداية';
+        labelEl.className = 'text-[10px] font-bold text-emerald-400';
+      } else {
+        labelEl.textContent = 'الهدف: النهاية';
+        labelEl.className = 'text-[10px] font-bold text-rose-400';
+      }
+    }
+
+    /**
+     * عند التركيز على حقل بحث البداية أو النهاية
+     */
+    function handleSearchFocus(field) {
+      state.activeSearchField = field;
+      updateQuickPickTargetLabel();
+
+      const input = document.getElementById(field === 'start' ? 'startSearchInput' : 'destSearchInput');
+      const query = input ? input.value.trim() : '';
+      if (query.length >= 1) {
+        triggerSearch(field, query);
+      }
+    }
+
+    /**
+     * معالجة الكتابة الفورية في شريط البحث مع تأخير بسيط لتقليل الطلبات المتكررة
+     */
+    function handleSearchInput(field, rawValue) {
+      state.activeSearchField = field;
+      updateQuickPickTargetLabel();
+
+      const query = rawValue.trim();
+      if (searchDebounceTimer) {
+        clearTimeout(searchDebounceTimer);
+      }
+
+      if (!query) {
+        hideSearchDropdown(field);
+        return;
+      }
+
+      searchDebounceTimer = setTimeout(() => {
+        triggerSearch(field, query);
+      }, 280);
+    }
+
+    /**
+     * إخفاء قائمة نتائج البحث لحقل معين
+     */
+    function hideSearchDropdown(field) {
+      const drop = document.getElementById(field === 'start' ? 'startResultsDropdown' : 'destResultsDropdown');
+      if (drop) {
+        drop.classList.add('hidden');
+      }
+    }
+
+    /**
+     * البحث الفوري داخل بغداد عبر مطابقة الأحياء المحلية + خدمة Nominatim / OpenStreetMap
+     */
+    async function triggerSearch(field, query) {
+      const drop = document.getElementById(field === 'start' ? 'startResultsDropdown' : 'destResultsDropdown');
+      if (!drop) return;
+
+      const normalizedQuery = query.toLowerCase();
+
+      // مطابقة فورية محلية مع أحياء ومعالم بغداد المعروفة
+      const localMatches = BAGHDAD_PRESETS.filter(
+        (item) =>
+          item.name.toLowerCase().includes(normalizedQuery) ||
+          item.subtitle.toLowerCase().includes(normalizedQuery)
+      ).map((item) => ({
+        title: item.name,
+        subtitle: item.subtitle,
+        lat: item.lat,
+        lng: item.lng,
+        source: 'local'
+      }));
+
+      renderSearchDropdown(field, localMatches, true);
+
+      try {
+        // نطاق جغرافي مركز حول بغداد لتفضيل النتائج داخل بغداد
+        const viewbox = '44.15,33.56,44.66,33.14';
+        const searchQuery = encodeURIComponent(`${query} بغداد`);
+        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=6&accept-language=ar&viewbox=${viewbox}&bounded=0&q=${searchQuery}`;
+
+        const response = await fetch(url, {
+          headers: {
+            Accept: 'application/json'
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error(`Nominatim HTTP ${response.status}`);
+        }
+
+        const remoteItems = await response.json();
+
+        const mappedRemote = Array.isArray(remoteItems)
+          ? remoteItems.map((place) => {
+              const parts = (place.display_name || '').split(',').map((s) => s.trim()).filter(Boolean);
+              const title = parts[0] || query;
+              const subtitle = parts.slice(1, 4).join(' • ') || 'بغداد، العراق';
+              return {
+                title,
+                subtitle,
+                lat: parseFloat(place.lat),
+                lng: parseFloat(place.lon),
+                source: 'nominatim'
+              };
+            }).filter((item) => Number.isFinite(item.lat) && Number.isFinite(item.lng))
+          : [];
+
+        // دمج النتائج المحلية والبعيدة مع تفادي التكرار القريب جداً
+        const combined = [...localMatches];
+        mappedRemote.forEach((rem) => {
+          const isDuplicate = combined.some(
+            (existing) =>
+              existing.title === rem.title &&
+              haversineDistanceMeters(existing.lat, existing.lng, rem.lat, rem.lng) < 400
+          );
+          if (!isDuplicate) {
+            combined.push(rem);
+          }
+        });
+
+        renderSearchDropdown(field, combined.slice(0, 7), false);
+      } catch (err) {
+        console.warn('Nominatim search fallback to local presets:', err);
+        renderSearchDropdown(field, localMatches, false);
+      }
+    }
+
+    /**
+     * رسم قائمة نتائج البحث الفوري تحت الحقل
+     */
+    function renderSearchDropdown(field, items, isLoadingRemote) {
+      const drop = document.getElementById(field === 'start' ? 'startResultsDropdown' : 'destResultsDropdown');
+      if (!drop) return;
+
+      drop.innerHTML = '';
+
+      if (isLoadingRemote && items.length === 0) {
+        drop.innerHTML = `
+          <div class="px-3.5 py-3 text-xs text-slate-400">
+            جارٍ البحث في مناطق وشوارع بغداد...
+          </div>
+        `;
+        drop.classList.remove('hidden');
+        return;
+      }
+
+      if (!isLoadingRemote && items.length === 0) {
+        drop.innerHTML = `
+          <div class="px-3.5 py-3 text-xs text-slate-400">
+            لم يتم العثور على نتائج مطابقة داخل بغداد. جرّب اسم حي أو شارع آخر.
+          </div>
+        `;
+        drop.classList.remove('hidden');
+        return;
+      }
+
+      items.forEach((item) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className =
+          'w-full text-right px-3.5 py-2.5 hover:bg-slate-800/90 transition flex items-start justify-between gap-2 cursor-pointer';
+        btn.onclick = async () => {
+          hideSearchDropdown(field);
+          await setEndpoint(
+            field,
+            { lat: item.lat, lng: item.lng, label: item.title },
+            true
+          );
+        };
+
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(item.title)}</div>
+            <div class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(item.subtitle)}</div>
+          </div>
+          <span class="shrink-0 rounded-md bg-slate-800 text-cyan-300 px-1.5 py-0.5 text-[10px] font-semibold">
+            ${item.source === 'local' ? 'حي بغداد' : 'خريطة'}
+          </span>
+        `;
+
+        drop.appendChild(btn);
+      });
+
+      drop.classList.remove('hidden');
+    }
+
+    /**
+     * تحديد الموقع الحالي عبر GPS إذا سمح المتصفح
+     */
+    function useCurrentLocation() {
+      if (!navigator.geolocation) {
+        showStatus('متصفحك لا يدعم خدمة تحديد الموقع الجغرافي (GPS).', 'error');
+        return;
+      }
+
+      showStatus('جارٍ تحديد موقعك الحالي عبر GPS...', 'info');
+
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+          await setEndpoint('start', { lat, lng, label: 'موقعي الحالي' }, true);
+          showStatus('تم تعيين <b>موقعي الحالي</b> كنقطة بداية.', 'success');
+        },
+        (error) => {
+          console.warn('Geolocation error:', error);
+          let msg = 'تعذر الوصول إلى موقعك الحالي. تأكد من تفعيل صلاحية الموقع في المتصفح.';
+          if (error.code === error.PERMISSION_DENIED) {
+            msg = 'تم رفض صلاحية الموقع. يمكنك البحث عن منطقتك أو النقر مباشرة على الخريطة.';
+          }
+          showStatus(msg, 'warning');
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 9000,
+          maximumAge: 15000
+        }
+      );
+    }
+
+    /**
+     * عكس نقطة البداية ونقطة النهاية وإعادة حساب المسار
+     */
+    async function swapStartAndDest() {
+      if (!state.startPoint && !state.destPoint) {
+        showStatus('حدد نقطة البداية والنهاية أولاً لعكس المسار.', 'warning');
+        return;
+      }
+
+      const prevStart = state.startPoint ? { ...state.startPoint } : null;
+      const prevDest = state.destPoint ? { ...state.destPoint } : null;
+
+      state.startPoint = prevDest;
+      state.destPoint = prevStart;
+
+      state.historyStack.push({
+        type: 'swap',
+        prevStart,
+        prevDest
+      });
+
+      syncEndpointInputs();
+      renderMarkers();
+      updateUndoButtonState();
+
+      if (state.startPoint && state.destPoint) {
+        showStatus('تم عكس نقطة البداية والنهاية. جارٍ تحديث المسار...', 'success');
+        await calculateAllRoutes();
+      } else {
+        clearRoutes();
+        showStatus('تم تبديل النقطة المحددة. أكمل تحديد النقطة الثانية لحساب المسار.', 'info');
+      }
+    }
+
+    /**
+     * مسح نقطة بداية أو نهاية محددة
+     */
+    function clearSinglePoint(field) {
+      if (field === 'start') {
+        if (!state.startPoint) return;
+        const prev = { ...state.startPoint };
+        state.startPoint = null;
+        state.historyStack.push({ type: 'clearEndpoint', field: 'start', prev });
+      } else {
+        if (!state.destPoint) return;
+        const prev = { ...state.destPoint };
+        state.destPoint = null;
+        state.historyStack.push({ type: 'clearEndpoint', field: 'dest', prev });
+      }
+
+      syncEndpointInputs();
+      renderMarkers();
+      clearRoutes();
+      updateUndoButtonState();
+      showStatus('تم مسح النقطة المحددة.');
+    }
+
+    /**
+     * تعيين نقطة البداية أو النهاية وتحديث الواجهة وحساب المسار عند اكتمال النقطتين
+     */
+    async function setEndpoint(field, pointData, shouldCenterMap = false, recordHistory = true) {
+      const prev = field === 'start'
+        ? (state.startPoint ? { ...state.startPoint } : null)
+        : (state.destPoint ? { ...state.destPoint } : null);
+
+      const formattedPoint = {
+        lat: pointData.lat,
+        lng: pointData.lng,
+        label: pointData.label || `${pointData.lat.toFixed(4)}, ${pointData.lng.toFixed(4)}`
+      };
+
+      if (field === 'start') {
+        state.startPoint = formattedPoint;
+      } else {
+        state.destPoint = formattedPoint;
+      }
+
+      if (recordHistory) {
+        state.historyStack.push({ type: 'endpoint', field, prev });
+      }
+
+      syncEndpointInputs();
+      renderMarkers();
+      updateUndoButtonState();
+
+      if (shouldCenterMap && map) {
+        map.panTo([formattedPoint.lat, formattedPoint.lng], { animate: true });
+      }
+
+      if (state.startPoint && state.destPoint) {
+        showStatus(
+          `جارٍ حساب المسار من <b>${escapeHtml(state.startPoint.label)}</b> إلى <b>${escapeHtml(state.destPoint.label)}</b>...`,
+          'info'
+        );
+        await calculateAllRoutes();
+      } else if (field === 'start') {
+        state.activeSearchField = 'dest';
+        updateQuickPickTargetLabel();
+        showStatus(`تم تحديد البداية: <b>${escapeHtml(formattedPoint.label)}</b>. ابحث أو انقر لتحديد <b>نقطة النهاية</b>.`);
+      } else {
+        showStatus(`تم تحديد النهاية: <b>${escapeHtml(formattedPoint.label)}</b>. ابحث أو انقر لتحديد <b>نقطة البداية</b>.`);
+      }
+    }
+
+    /**
+     * مزامنة نصوص حقول البحث مع النقاط الحالية
+     */
+    function syncEndpointInputs() {
+      const startInput = document.getElementById('startSearchInput');
+      const destInput = document.getElementById('destSearchInput');
+
+      if (startInput) {
+        startInput.value = state.startPoint ? state.startPoint.label : '';
+      }
+      if (destInput) {
+        destInput.value = state.destPoint ? state.destPoint.label : '';
+      }
+    }
+
+    /**
+     * تحديث نص صندوق الحالة
+     */
+    function showStatus(htmlMessage, type = 'info') {
+      const box = document.getElementById('statusBox');
+      if (!box) return;
+
+      box.innerHTML = htmlMessage;
+      box.className = 'mt-3 rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed border transition-colors ';
+
+      if (type === 'error') {
+        box.className += 'bg-rose-950/70 text-rose-200 border-rose-500/40';
+      } else if (type === 'success') {
+        box.className += 'bg-emerald-950/60 text-emerald-200 border-emerald-500/40';
+      } else if (type === 'warning') {
+        box.className += 'bg-amber-950/60 text-amber-200 border-amber-500/40';
+      } else {
+        box.className += 'bg-slate-800/90 text-slate-200 border-slate-700/80';
+      }
+    }
+
+    /**
+     * تبديل وضع النقر على الخريطة بين (البداية/النهاية) و(فرع مختصر) و(منطقة ازدحام)
+     */
+    function setInteractionMode(newMode) {
+      state.mode = newMode;
+
+      const btnRoute = document.getElementById('btnModeRoute');
+      const btnWaypoint = document.getElementById('btnModeWaypoint');
+      const btnTraffic = document.getElementById('btnModeTraffic');
+
+      btnRoute.className =
+        newMode === 'route'
+          ? 'p-2.5 rounded-xl text-[11px] sm:text-xs font-bold border transition flex items-center justify-center gap-1 bg-cyan-400 text-slate-950 border-cyan-300 shadow-sm cursor-pointer'
+          : 'p-2.5 rounded-xl text-[11px] sm:text-xs font-bold border transition flex items-center justify-center gap-1 bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-800 cursor-pointer';
+
+      btnWaypoint.className =
+        newMode === 'waypoint'
+          ? 'p-2.5 rounded-xl text-[11px] sm:text-xs font-bold border transition flex items-center justify-center gap-1 bg-amber-400 text-slate-950 border-amber-300 shadow-sm cursor-pointer'
+          : 'p-2.5 rounded-xl text-[11px] sm:text-xs font-bold border transition flex items-center justify-center gap-1 bg-amber-500/15 text-amber-300 border-amber-500/30 hover:bg-amber-500/25 cursor-pointer';
+
+      btnTraffic.className =
+        newMode === 'traffic'
+          ? 'p-2.5 rounded-xl text-[11px] sm:text-xs font-bold border transition flex items-center justify-center gap-1 bg-rose-500 text-white border-rose-400 shadow-sm cursor-pointer'
+          : 'p-2.5 rounded-xl text-[11px] sm:text-xs font-bold border transition flex items-center justify-center gap-1 bg-rose-500/15 text-rose-300 border-rose-500/30 hover:bg-rose-500/25 cursor-pointer';
+
+      if (newMode === 'traffic') {
+        showStatus('وضع <b>منطقة ازدحام</b> مفعّل: انقر على أي شارع أو ساحة في بغداد لإضافة منطقة ازدحام وحساب مسار بديل يتجنبها.', 'warning');
+      } else if (newMode === 'waypoint') {
+        showStatus('وضع <b>فرع مختصر</b> مفعّل: انقر على فرع جانبي في بغداد لإضافته كنقطة مرور في المسار.', 'warning');
+      } else if (!state.startPoint) {
+        showStatus('انقر على الخريطة لتحديد <b>نقطة البداية</b> أو ابحث عن منطقة في بغداد.');
+      } else if (!state.destPoint) {
+        showStatus('انقر على الخريطة لتحديد <b>نقطة النهاية</b> أو ابحث عن وجهتك.');
+      } else {
+        showStatus('يمكنك سحب العلامات على الخريطة أو النقر لإضافة نقطة مرور.');
+      }
+    }
+
+    /**
+     * إنشاء أيقونة مخصصة لعلامات الخريطة
+     */
+    function createPinIcon(className, labelText) {
+      return L.divIcon({
+        className: '',
+        html: `<div class="custom-pin ${className}">${labelText}</div>`,
+        iconSize: [36, 36],
+        iconAnchor: [18, 18]
+      });
+    }
+
+    /**
+     * معالجة النقر المباشر على الخريطة حسب الوضع النشط
+     */
+    async function handleMapClick(e) {
+      const clicked = { lat: e.latlng.lat, lng: e.latlng.lng };
+
+      if (state.mode === 'traffic') {
+        addTrafficZoneAt(clicked.lat, clicked.lng);
+        return;
+      }
+
+      if (state.mode === 'waypoint') {
+        if (!state.startPoint) {
+          await setEndpoint('start', { ...clicked, label: `نقطة بداية (${clicked.lat.toFixed(3)}, ${clicked.lng.toFixed(3)})` }, false, true);
+          return;
+        }
+        if (!state.destPoint) {
+          await setEndpoint('dest', { ...clicked, label: `نقطة نهاية (${clicked.lat.toFixed(3)}, ${clicked.lng.toFixed(3)})` }, false, true);
+          return;
+        }
+        state.waypoints.push(clicked);
+        state.historyStack.push({ type: 'waypoint' });
+        renderMarkers();
+        updateUndoButtonState();
+        showStatus(`تمت إضافة فرع مختصر رقم <b>${state.waypoints.length}</b>. جارٍ تحديث المسار...`, 'warning');
+        await calculateAllRoutes();
+        return;
+      }
+
+      // وضع البداية / النهاية الافتراضي
+      if (!state.startPoint) {
+        await setEndpoint('start', { ...clicked, label: `بداية (${clicked.lat.toFixed(3)}, ${clicked.lng.toFixed(3)})` }, false, true);
+      } else if (!state.destPoint) {
+        await setEndpoint('dest', { ...clicked, label: `نهاية (${clicked.lat.toFixed(3)}, ${clicked.lng.toFixed(3)})` }, false, true);
+      } else {
+        state.waypoints.push(clicked);
+        state.historyStack.push({ type: 'waypoint' });
+        renderMarkers();
+        updateUndoButtonState();
+        showStatus(`تمت إضافة نقطة مرور (${state.waypoints.length}). جارٍ إعادة حساب المسار...`);
+        await calculateAllRoutes();
+      }
+    }
+
+    /**
+     * إضافة منطقة ازدحام جديدة عند إحداثيات محددة
+     */
+    async function addTrafficZoneAt(lat, lng) {
+      const radiusSlider = document.getElementById('trafficRadiusSlider');
+      const severitySelect = document.getElementById('trafficSeveritySelect');
+
+      const radius = radiusSlider ? parseInt(radiusSlider.value, 10) : 450;
+      const severity = severitySelect ? severitySelect.value : 'heavy';
+
+      const zone = {
+        id: `tz_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+        lat,
+        lng,
+        radius,
+        severity,
+        label: `ازدحام #${state.trafficZones.length + 1}`
+      };
+
+      state.trafficZones.push(zone);
+      state.historyStack.push({ type: 'traffic', zoneId: zone.id });
+
+      renderTrafficZones();
+      updateUndoButtonState();
+
+      showStatus(
+        `تمت إضافة <b>${zone.label}</b> (${getSeverityLabel(severity)} • ${radius} م). جارٍ حساب مسار بديل يتجنب الازدحام...`,
+        'warning'
+      );
+
+      if (state.startPoint && state.destPoint) {
+        await calculateAllRoutes();
+      }
+    }
+
+    /**
+     * إزالة منطقة ازدحام حسب المعرف
+     */
+    async function removeTrafficZone(zoneId) {
+      state.trafficZones = state.trafficZones.filter((z) => z.id !== zoneId);
+      renderTrafficZones();
+      showStatus('تمت إزالة منطقة الازدحام وتحديث المسارات.');
+
+      if (state.startPoint && state.destPoint) {
+        await calculateAllRoutes();
+      }
+    }
+
+    /**
+     * تحديث نصوص إعدادات الازدحام وقائمة المناطق
+     */
+    function updateTrafficConfigUI() {
+      const radiusSlider = document.getElementById('trafficRadiusSlider');
+      const radiusValue = document.getElementById('trafficRadiusValue');
+      const badge = document.getElementById('trafficZonesBadge');
+      const list = document.getElementById('trafficZonesList');
+
+      if (radiusSlider && radiusValue) {
+        radiusValue.textContent = `${radiusSlider.value} م`;
+      }
+
+      if (badge) {
+        badge.textContent = `${state.trafficZones.length} ${state.trafficZones.length === 1 ? 'منطقة' : 'مناطق'}`;
+      }
+
+      if (!list) return;
+      list.innerHTML = '';
+
+      if (state.trafficZones.length === 0) {
+        list.innerHTML = `
+          <div class="text-[11px] text-slate-400">
+            لا توجد مناطق ازدحام مضافة. اختر «منطقة ازدحام» وانقر على الخريطة.
+          </div>
+        `;
+        return;
+      }
+
+      state.trafficZones.forEach((z) => {
+        const row = document.createElement('div');
+        row.className =
+          'flex items-center justify-between gap-2 rounded-xl bg-slate-900/90 border border-rose-500/25 px-2.5 py-1.5 text-[11px]';
+
+        row.innerHTML = `
+          <div class="truncate text-rose-200">
+            <span class="font-bold">${escapeHtml(z.label)}</span>
+            <span class="text-slate-400"> • ${getSeverityLabel(z.severity)} (${z.radius} م)</span>
+          </div>
+          <button
+            type="button"
+            onclick="removeTrafficZone('${z.id}')"
+            class="shrink-0 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 px-2 py-0.5 font-bold cursor-pointer"
+          >
+            حذف
+          </button>
+        `;
+
+        list.appendChild(row);
+      });
+    }
+
+    /**
+     * رسم دوائر مناطق الازدحام على الخريطة
+     */
+    function renderTrafficZones() {
+      trafficLayers.forEach((layer) => map.removeLayer(layer));
+      trafficLayers = [];
+
+      state.trafficZones.forEach((zone) => {
+        const color =
+          zone.severity === 'blocked'
+            ? '#ef4444'
+            : zone.severity === 'heavy'
+              ? '#f43f5e'
+              : '#f97316';
+
+        const circle = L.circle([zone.lat, zone.lng], {
+          radius: zone.radius,
+          color,
+          fillColor: color,
+          fillOpacity: 0.26,
+          weight: 2.5,
+          dashArray: zone.severity === 'blocked' ? '6, 6' : null
+        })
+          .addTo(map)
+          .bindPopup(
+            `<b>${escapeHtml(zone.label)}</b><br/>الحالة: ${getSeverityLabel(zone.severity)}<br/>نصف القطر: ${zone.radius} م`
+          );
+
+        circle.on('click', (ev) => {
+          L.DomEvent.stopPropagation(ev);
+          if (state.mode === 'traffic') {
+            removeTrafficZone(zone.id);
+          }
+        });
+
+        trafficLayers.push(circle);
+      });
+
+      updateTrafficConfigUI();
+    }
+
+    /**
+     * رسم علامات البداية والنهاية والأفرع المختصرة
+     */
+    function renderMarkers() {
+      if (startMarker) {
+        map.removeLayer(startMarker);
+        startMarker = null;
+      }
+      if (destMarker) {
+        map.removeLayer(destMarker);
+        destMarker = null;
+      }
+      waypointMarkers.forEach((m) => map.removeLayer(m));
+      waypointMarkers = [];
+
+      if (state.startPoint) {
+        startMarker = L.marker([state.startPoint.lat, state.startPoint.lng], {
+          icon: createPinIcon('pin-start', 'ب'),
+          draggable: true
+        })
+          .addTo(map)
+          .bindPopup(`نقطة البداية: ${escapeHtml(state.startPoint.label)}`);
+
+        startMarker.on('dragend', async (event) => {
+          const pos = event.target.getLatLng();
+          state.startPoint = {
+            lat: pos.lat,
+            lng: pos.lng,
+            label: `بداية (${pos.lat.toFixed(3)}, ${pos.lng.toFixed(3)})`
+          };
+          syncEndpointInputs();
+          if (state.destPoint) {
+            await calculateAllRoutes();
+          }
+        });
+      }
+
+      if (state.destPoint) {
+        destMarker = L.marker([state.destPoint.lat, state.destPoint.lng], {
+          icon: createPinIcon('pin-dest', 'ن'),
+          draggable: true
+        })
+          .addTo(map)
+          .bindPopup(`نقطة النهاية: ${escapeHtml(state.destPoint.label)}`);
+
+        destMarker.on('dragend', async (event) => {
+          const pos = event.target.getLatLng();
+          state.destPoint = {
+            lat: pos.lat,
+            lng: pos.lng,
+            label: `نهاية (${pos.lat.toFixed(3)}, ${pos.lng.toFixed(3)})`
+          };
+          syncEndpointInputs();
+          if (state.startPoint) {
+            await calculateAllRoutes();
+          }
+        });
+      }
+
+      state.waypoints.forEach((wp, idx) => {
+        const marker = L.marker([wp.lat, wp.lng], {
+          icon: createPinIcon('pin-waypoint', `ف${idx + 1}`),
+          draggable: true
+        })
+          .addTo(map)
+          .bindPopup(`فرع مختصر #${idx + 1}`);
+
+        marker.on('dragend', async (event) => {
+          const pos = event.target.getLatLng();
+          state.waypoints[idx] = { lat: pos.lat, lng: pos.lng };
+          if (state.startPoint && state.destPoint) {
+            await calculateAllRoutes();
+          }
+        });
+
+        waypointMarkers.push(marker);
+      });
+    }
+
+    /**
+     * تحديث حالة زر التراجع
+     */
+    function updateUndoButtonState() {
+      const btnUndo = document.getElementById('btnUndo');
+      if (btnUndo) {
+        btnUndo.disabled = state.historyStack.length === 0;
+      }
+    }
+
+    /**
+     * التراجع عن آخر إجراء
+     */
+    async function undoLastAction() {
+      if (state.historyStack.length === 0) return;
+
+      const last = state.historyStack.pop();
+
+      if (last.type === 'endpoint') {
+        if (last.field === 'start') {
+          state.startPoint = last.prev;
+        } else {
+          state.destPoint = last.prev;
+        }
+        syncEndpointInputs();
+        renderMarkers();
+      } else if (last.type === 'clearEndpoint') {
+        if (last.field === 'start') {
+          state.startPoint = last.prev;
+        } else {
+          state.destPoint = last.prev;
+        }
+        syncEndpointInputs();
+        renderMarkers();
+      } else if (last.type === 'swap') {
+        state.startPoint = last.prevStart;
+        state.destPoint = last.prevDest;
+        syncEndpointInputs();
+        renderMarkers();
+      } else if (last.type === 'waypoint') {
+        state.waypoints.pop();
+        renderMarkers();
+      } else if (last.type === 'traffic') {
+        state.trafficZones = state.trafficZones.filter((z) => z.id !== last.zoneId);
+        renderTrafficZones();
+      }
+
+      updateUndoButtonState();
+
+      if (state.startPoint && state.destPoint) {
+        await calculateAllRoutes();
+        showStatus('تم التراجع عن آخر إجراء وتحديث المسار.');
+      } else {
+        clearRoutes();
+        showStatus('تم التراجع عن آخر إجراء.');
+      }
+    }
+
+    /**
+     * إعادة تعيين جميع النقاط والازدحام والمسارات
+     */
+    function resetAll() {
+      state.startPoint = null;
+      state.destPoint = null;
+      state.waypoints = [];
+      state.trafficZones = [];
+      state.historyStack = [];
+      state.routesData = [];
+      state.selectedRouteIndex = 0;
+      state.activeSearchField = 'dest';
+
+      syncEndpointInputs();
+      updateQuickPickTargetLabel();
+      renderMarkers();
+      renderTrafficZones();
+      clearRoutes();
+      updateUndoButtonState();
+      setInteractionMode('route');
+      showStatus('تمت إعادة التعيين بالكامل. حدد نقطة البداية والنهاية للبدء.');
+    }
+
+    /**
+     * مسح المسارات من الخريطة وإخفاء قسم المسارات
+     */
+    function clearRoutes() {
+      routeLayers.forEach((layer) => map.removeLayer(layer));
+      routeLayers = [];
+      state.routesData = [];
+      state.selectedRouteIndex = 0;
+
+      const section = document.getElementById('routesSection');
+      const list = document.getElementById('routesList');
+      if (section) section.classList.add('hidden');
+      if (list) list.innerHTML = '';
+    }
+
+    /**
+     * استدعاء OSRM لجلب مسار عبر قائمة نقاط مرتبة
+     */
+    async function requestOsrmRoute(coordsList, wantAlternatives = false) {
+      const coordString = coordsList.map((pt) => `${pt.lng},${pt.lat}`).join(';');
+      const altParam = wantAlternatives ? '&alternatives=true' : '';
+      const url = `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson&steps=true${altParam}`;
+
+      const res = await fetch(url);
+      if (!res.ok) {
+        throw new Error(`OSRM HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      return Array.isArray(data.routes) ? data.routes : [];
+    }
+
+    /**
+     * حساب المسارات الأساسية والبديلة وتقييم تأثير مناطق الازدحام عليها
+     */
+    async function calculateAllRoutes() {
+      if (!state.startPoint || !state.destPoint) return;
+
+      try {
+        const baseChain = [state.startPoint, ...state.waypoints, state.destPoint];
+        const rawCandidates = [];
+
+        const primaryAndAlts = await requestOsrmRoute(baseChain, state.waypoints.length === 0);
+        primaryAndAlts.forEach((r, idx) => {
+          rawCandidates.push({
+            route: r,
+            sourceTag: idx === 0 ? 'primary' : 'alternative',
+            avoidedTraffic: false
+          });
+        });
+
+        // إذا كانت هناك مناطق ازدحام مفعلة، نحاول توليد نقاط التفاف حول كل منطقة ازدحام قريبة من المسار
+        if (state.trafficZones.length > 0 && primaryAndAlts.length > 0) {
+          const detours = buildDetourWaypointsAroundTraffic(
+            state.startPoint,
+            state.destPoint,
+            state.waypoints,
+            state.trafficZones
+          );
+
+          for (const detourChain of detours) {
+            try {
+              const detourRoutes = await requestOsrmRoute(detourChain, false);
+              if (detourRoutes.length > 0) {
+                rawCandidates.push({
+                  route: detourRoutes[0],
+                  sourceTag: 'detour',
+                  avoidedTraffic: true
+                });
+              }
+            } catch (e) {
+              console.warn('Detour route candidate failed:', e);
+            }
+          }
+        }
+
+        if (rawCandidates.length === 0) {
+          clearRoutes();
+          showStatus('لم يتم العثور على مسار صالح بين النقاط المختارة في بغداد.', 'error');
+          return;
+        }
+
+        // تقييم كل مسار من حيث مدة الازدحام الإضافية وعدد مناطق الازدحام التي يمر بها
+        const evaluated = rawCandidates.map((item) => {
+          const trafficEval = evaluateRouteAgainstTraffic(item.route.geometry, state.trafficZones);
+          const adjustedDurationSec = item.route.duration + trafficEval.penaltySeconds;
+          const summaryText = extractRouteRoadSummary(item.route);
+
+          return {
+            geometry: item.route.geometry,
+            distanceMeters: item.route.distance,
+            baseDurationSec: item.route.duration,
+            penaltySeconds: trafficEval.penaltySeconds,
+            adjustedDurationSec,
+            hitZonesCount: trafficEval.hitZonesCount,
+            sourceTag: item.sourceTag,
+            summaryText
+          };
+        });
+
+        // إزالة المسارات المتطابقة تقريباً لتجنب التكرار في القائمة
+        const uniqueRoutes = [];
+        evaluated.forEach((cand) => {
+          const isSimilar = uniqueRoutes.some(
+            (existing) =>
+              Math.abs(existing.distanceMeters - cand.distanceMeters) < 60 &&
+              Math.abs(existing.adjustedDurationSec - cand.adjustedDurationSec) < 12
+          );
+          if (!isSimilar) {
+            uniqueRoutes.push(cand);
+          }
+        });
+
+        // ترتيب المسارات حسب الزمن الفعلي المتوقع بعد احتساب الازدحام
+        uniqueRoutes.sort((a, b) => a.adjustedDurationSec - b.adjustedDurationSec);
+
+        // تسمية المسارات بوضوح بأسلوب Waze
+        state.routesData = uniqueRoutes.slice(0, 4).map((rt, idx) => {
+          let title = idx === 0 ? 'المسار الأسرع' : `مسار بديل ${idx}`;
+          if (state.trafficZones.length > 0 && idx === 0 && rt.hitZonesCount === 0) {
+            title = 'البديل الأسرع (يتجنب الازدحام)';
+          } else if (rt.hitZonesCount > 0) {
+            title = idx === 0 ? 'المسار المباشر (يمر بازدحام)' : `بديل عبر شوارع أخرى ${idx}`;
+          }
+          return { ...rt, title };
+        });
+
+        state.selectedRouteIndex = 0;
+
+        drawRoutesOnMap();
+        renderRoutesSectionUI();
+
+        const best = state.routesData[0];
+        const mins = Math.max(1, Math.round(best.adjustedDurationSec / 60));
+        const secs = Math.round(best.adjustedDurationSec);
+        const km = (best.distanceMeters / 1000).toFixed(2);
+
+        if (state.trafficZones.length > 0 && best.hitZonesCount === 0) {
+          showStatus(
+            `تم حساب مسار بديل يتجنب مناطق الازدحام: <b>${km} كم</b> • <b>${mins} دقيقة</b> (${secs} ثانية).`,
+            'success'
+          );
+        } else if (best.hitZonesCount > 0) {
+          showStatus(
+            `المسار يمر بـ <b>${best.hitZonesCount}</b> منطقة ازدحام؛ تفقد المسارات البديلة أدناه لتجنب التأخير.`,
+            'warning'
+          );
+        } else {
+          showStatus(
+            `تم حساب المسار: <b>${km} كم</b> • الزمن المتوقع <b>${mins} دقيقة</b> (${secs} ثانية).`,
+            'success'
+          );
+        }
+
+        const bounds = L.geoJSON(best.geometry).getBounds();
+        map.fitBounds(bounds, {
+          paddingTopLeft: [36, 90],
+          paddingBottomRight: [36, 260],
+          maxZoom: 15
+        });
+      } catch (err) {
+        console.error('Route calculation error:', err);
+        showStatus('تعذر حساب المسار حالياً. تحقق من الاتصال بالإنترنت وأعد المحاولة.', 'error');
+      }
+    }
+
+    /**
+     * توليد سلاسل نقاط التفاف جانبية حول مناطق الازدحام لإيجاد مسار بديل يتجنب الازدحام
+     */
+    function buildDetourWaypointsAroundTraffic(startPt, destPt, existingWaypoints, zones) {
+      const detourChains = [];
+      const dx = destPt.lng - startPt.lng;
+      const dy = destPt.lat - startPt.lat;
+      const len = Math.hypot(dx, dy) || 1;
+
+      // متجه عمودي على خط الاتجاه العام بين البداية والنهاية
+      const perpLng = -dy / len;
+      const perpLat = dx / len;
+
+      zones.slice(0, 2).forEach((zone) => {
+        const offsetDeg = Math.max(0.0055, (zone.radius / 111000) * 1.9);
+
+        // التفاف يمين ويسار حول مركز منطقة الازدحام
+        const leftDetour = {
+          lat: zone.lat + perpLat * offsetDeg,
+          lng: zone.lng + perpLng * offsetDeg
+        };
+        const rightDetour = {
+          lat: zone.lat - perpLat * offsetDeg,
+          lng: zone.lng - perpLng * offsetDeg
+        };
+
+        detourChains.push([startPt, ...existingWaypoints, leftDetour, destPt]);
+        detourChains.push([startPt, ...existingWaypoints, rightDetour, destPt]);
+      });
+
+      return detourChains;
+    }
+
+    /**
+     * فحص هندسة المسار (GeoJSON LineString) مقابل مناطق الازدحام وحساب زمن التأخير الإضافي
+     */
+    function evaluateRouteAgainstTraffic(geometry, zones) {
+      if (!geometry || !Array.isArray(geometry.coordinates) || zones.length === 0) {
+        return { penaltySeconds: 0, hitZonesCount: 0 };
+      }
+
+      let penaltySeconds = 0;
+      let hitZonesCount = 0;
+
+      // إحداثيات GeoJSON تكون [lng, lat]
+      const coords = geometry.coordinates;
+
+      zones.forEach((zone) => {
+        let minDistMeters = Infinity;
+        for (let i = 0; i < coords.length; i += 2) {
+          const [lng, lat] = coords[i];
+          const d = haversineDistanceMeters(lat, lng, zone.lat, zone.lng);
+          if (d < minDistMeters) {
+            minDistMeters = d;
+          }
+        }
+
+        if (minDistMeters <= zone.radius * 1.1) {
+          hitZonesCount += 1;
+          if (zone.severity === 'blocked') {
+            penaltySeconds += 900; // عقوبة كبيرة لتشجيع البدائل السالكة
+          } else if (zone.severity === 'heavy') {
+            penaltySeconds += 420;
+          } else {
+            penaltySeconds += 180;
+          }
+        }
+      });
+
+      return { penaltySeconds, hitZonesCount };
+    }
+
+    /**
+     * استخراج ملخص أسماء الشوارع الرئيسية من خطوات OSRM
+     */
+    function extractRouteRoadSummary(route) {
+      const names = [];
+      if (Array.isArray(route.legs)) {
+        route.legs.forEach((leg) => {
+          if (Array.isArray(leg.steps)) {
+            leg.steps.forEach((step) => {
+              if (step.name && step.name.trim() && !names.includes(step.name.trim())) {
+                names.push(step.name.trim());
+              }
+            });
+          }
+        });
+      }
+
+      if (names.length === 0) {
+        return 'عبر شوارع وأحياء بغداد';
+      }
+      return `عبر ${names.slice(0, 3).join(' ← ')}`;
+    }
+
+    /**
+     * رسم المسارات على الخريطة مع إبراز المسار النشط
+     */
+    function drawRoutesOnMap() {
+      routeLayers.forEach((layer) => map.removeLayer(layer));
+      routeLayers = [];
+
+      const orderedIndices = state.routesData
+        .map((_, idx) => idx)
+        .sort((a, b) => {
+          if (a === state.selectedRouteIndex) return 1;
+          if (b === state.selectedRouteIndex) return -1;
+          return b - a;
+        });
+
+      orderedIndices.forEach((idx) => {
+        const rt = state.routesData[idx];
+        const isSelected = idx === state.selectedRouteIndex;
+
+        const layer = L.geoJSON(rt.geometry, {
+          style: {
+            color: isSelected ? '#22d3ee' : '#94a3b8',
+            weight: isSelected ? 7 : 4.5,
+            opacity: isSelected ? 0.95 : 0.55,
+            dashArray: isSelected ? null : '8, 8'
+          }
+        }).addTo(map);
+
+        layer.on('click', (ev) => {
+          L.DomEvent.stopPropagation(ev);
+          selectRoute(idx, false);
+        });
+
+        routeLayers.push(layer);
+      });
+    }
+
+    /**
+     * اختيار مسار محدد وتحديث بطاقة Waze والخريطة
+     */
+    function selectRoute(index, shouldFitBounds = false) {
+      if (index < 0 || index >= state.routesData.length) return;
+      state.selectedRouteIndex = index;
+
+      drawRoutesOnMap();
+      renderRoutesSectionUI();
+
+      if (shouldFitBounds) {
+        const chosen = state.routesData[index];
+        const bounds = L.geoJSON(chosen.geometry).getBounds();
+        map.fitBounds(bounds, {
+          paddingTopLeft: [36, 90],
+          paddingBottomRight: [36, 260],
+          maxZoom: 15
+        });
+      }
+    }
+
+    /**
+     * تحديث بطاقة معلومات Waze وقائمة المسارات البديلة
+     */
+    function renderRoutesSectionUI() {
+      const section = document.getElementById('routesSection');
+      const list = document.getElementById('routesList');
+      const hint = document.getElementById('routesHint');
+
+      if (!section || !list || state.routesData.length === 0) {
+        if (section) section.classList.add('hidden');
+        return;
+      }
+
+      section.classList.remove('hidden');
+
+      const active = state.routesData[state.selectedRouteIndex] || state.routesData[0];
+      const mins = Math.max(1, Math.round(active.adjustedDurationSec / 60));
+      const secs = Math.round(active.adjustedDurationSec);
+      const km = (active.distanceMeters / 1000).toFixed(2);
+
+      const heroBadge = document.getElementById('heroRouteBadge');
+      const heroTrafficStatus = document.getElementById('heroTrafficStatus');
+      const heroDurationPrimary = document.getElementById('heroDurationPrimary');
+      const heroDurationSeconds = document.getElementById('heroDurationSeconds');
+      const heroDistanceKm = document.getElementById('heroDistanceKm');
+      const heroRouteSummary = document.getElementById('heroRouteSummary');
+
+      if (heroBadge) heroBadge.textContent = active.title;
+      if (heroTrafficStatus) {
+        if (active.hitZonesCount > 0) {
+          heroTrafficStatus.textContent = `يمر بـ ${active.hitZonesCount} منطقة ازدحام`;
+          heroTrafficStatus.className = 'text-[11px] font-bold text-rose-300';
+        } else {
+          heroTrafficStatus.textContent = 'تجنب الازدحام • سالك';
+          heroTrafficStatus.className = 'text-[11px] font-bold text-emerald-300';
+        }
+      }
+
+      if (heroDurationPrimary) heroDurationPrimary.textContent = `${mins} دقيقة`;
+      if (heroDurationSeconds) {
+        const penaltyNote = active.penaltySeconds > 0 ? ` (يشمل +${active.penaltySeconds} ث تأخير ازدحام)` : '';
+        heroDurationSeconds.textContent = `الزمن التقديري: ${secs} ثانية${penaltyNote}`;
+      }
+      if (heroDistanceKm) heroDistanceKm.textContent = `${km} كم`;
+      if (heroRouteSummary) heroRouteSummary.textContent = active.summaryText;
+
+      if (hint) {
+        hint.textContent = `${state.routesData.length} ${state.routesData.length === 1 ? 'مسار' : 'مسارات'}`;
+      }
+
+      list.innerHTML = '';
+      state.routesData.forEach((rt, idx) => {
+        const isSelected = idx === state.selectedRouteIndex;
+        const rMins = Math.max(1, Math.round(rt.adjustedDurationSec / 60));
+        const rSecs = Math.round(rt.adjustedDurationSec);
+        const rKm = (rt.distanceMeters / 1000).toFixed(2);
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.onclick = () => selectRoute(idx, true);
+        card.className = isSelected
+          ? 'w-full text-right p-3 rounded-2xl border-2 border-cyan-400 bg-cyan-500/15 transition cursor-pointer flex items-center justify-between gap-2'
+          : 'w-full text-right p-3 rounded-2xl border border-slate-700/80 bg-slate-800/70 hover:bg-slate-800 transition cursor-pointer flex items-center justify-between gap-2';
+
+        card.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-full shrink-0 ${isSelected ? 'bg-cyan-400' : 'bg-slate-500'}"></span>
+              <span class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(rt.title)}</span>
+            </div>
+            <div class="text-[11px] text-slate-400 truncate mt-0.5">
+              ${rt.hitZonesCount > 0 ? `تنبيه: يمر بـ ${rt.hitZonesCount} منطقة ازدحام` : 'مسار سالك بدون ازدحام محدد'}
+            </div>
+          </div>
+          <div class="text-left shrink-0">
+            <div class="text-xs sm:text-sm font-extrabold text-cyan-300">${rMins} د <span class="text-[10px] font-semibold text-slate-300">(${rSecs} ث)</span></div>
+            <div class="text-[11px] font-semibold text-slate-300">${rKm} كم</div>
+          </div>
+        `;
+
+        list.appendChild(card);
+      });
+    }
+
+    /**
+     * حساب المسافة بالمتر بين نقطتين جغرافيتين (صيغة Haversine)
+     */
+    function haversineDistanceMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    /**
+     * تحويل مستوى شدة الازدحام إلى نص عربي واضح
+     */
+    function getSeverityLabel(severity) {
+      if (severity === 'blocked') return 'مغلق / تحويل';
+      if (severity === 'moderate') return 'متوسط';
+      return 'شديد';
+    }
+
+    /**
+     * حماية النصوص من حقن HTML عند عرضها في الواجهة
+     */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    window.addEventListener('DOMContentLoaded', initMap);
+  </script>
+</body>
+</html>
