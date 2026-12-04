@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حملة ختمة القرآن الكريم</title>
+  <!-- تحميل خط Inter ودعم الخطوط العربية بشكل أنيق -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- تحميل Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
+            quran: ["Amiri", "Georgia", "serif"],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .quran-pattern {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    /* تخصيص شريط التمرير بشكل ناعم */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-emerald-600 selection:text-white">
+
+  <!-- شريط الإشعارات العائم (Toast) -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- الترويسة الرئيسية للحملة -->
+  <header class="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white shadow-xl">
+    <div class="quran-pattern absolute inset-0 pointer-events-none"></div>
+    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+        <div class="space-y-2">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200 text-xs sm:text-sm font-medium">
+            <span>✦</span>
+            <span>مبادرة إيمانية مشتركة • ٣٠ جزءاً</span>
+          </div>
+          <h1 id="campaignTitle" class="font-quran text-3xl sm:text-4xl lg:text-5xl font-bold tracking-wide text-white">
+            حملة ختمة القرآن الكريم
+          </h1>
+          <p class="text-emerald-100/90 text-sm sm:text-base max-w-2xl leading-relaxed">
+            اختر الأجزاء المتاحة وسجّل اسمك للمشاركة في الختمة المباركة، وتابع حالة الأجزاء المحجوزة والباقية مباشرة.
+          </p>
+        </div>
+
+        <!-- أزرار الإجراءات السريعة -->
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <button
+            id="privacyToggleBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-400/15 hover:bg-amber-400/25 active:scale-[0.99] border border-amber-300/35 text-amber-200 font-semibold text-sm transition cursor-pointer"
+          >
+            <span id="privacyBtnIcon">🔒</span>
+            <span id="privacyBtnText">إظهار الأسماء (لك فقط)</span>
+          </button>
+
+          <button
+            id="shareLinkBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition cursor-pointer"
+          >
+            <span>🔗</span>
+            <span>نسخ رابط المشاركة</span>
+          </button>
+
+          <button
+            id="exportSummaryBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-[0.99] border border-white/15 text-white font-semibold text-sm backdrop-blur-sm transition cursor-pointer"
+          >
+            <span>📋</span>
+            <span>تصدير الملخص</span>
+          </button>
+
+          <button
+            id="resetCampaignBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 active:scale-[0.99] border border-rose-300/25 text-rose-100 font-semibold text-sm transition cursor-pointer"
+          >
+            <span>↺</span>
+            <span>إعادة ضبط</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- بطاقة الإحصائيات وشريط التقدم -->
+      <div class="mt-7 bg-white/10 backdrop-blur-md border border-white/15 rounded-3xl p-4 sm:p-6">
+        <!-- شريط الوقت المتبقي لنفاذ الختمة -->
+        <div id="deadlineBanner" class="mb-5 rounded-2xl bg-emerald-950/75 border border-amber-400/35 px-4 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="w-9 h-9 rounded-xl bg-amber-400/15 text-amber-300 flex items-center justify-center text-base font-extrabold shrink-0">⏳</span>
+            <div>
+              <p class="text-[11px] font-bold text-amber-200/90">الوقت المتبقي لنفاذ الختمة</p>
+              <p id="deadlineCountdownText" class="text-sm sm:text-base font-extrabold text-white mt-0.5">جاري حساب الوقت المتبقي...</p>
+            </div>
+            <span id="deadlineStatusPill" class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[11px] font-extrabold">
+              نشط
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="deadlineDatetimeInput" class="text-xs font-bold text-emerald-100/90">موعد الانتهاء:</label>
+            <input
+              id="deadlineDatetimeInput"
+              type="datetime-local"
+              class="rounded-xl bg-emerald-900/90 border border-emerald-400/30 text-white text-xs px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400"
+            />
+            <button id="saveDeadlineBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition cursor-pointer">
+              حفظ الموعد
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+          <div class="bg-emerald-950/50 border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+            <div>
+              <p class="text-emerald-200/80 text-xs sm:text-sm font-medium">الأجزاء المحجوزة</p>
+              <p id="reservedCountEl" class="text-2xl sm:text-3xl font-extrabold text-amber-300 mt-1">0</p>
+            </div>
+            <div class="w-11 h-11 rounded-2xl bg-amber-400/15 text-amber-300 flex items-center justify-center text-xl font-bold">
+              ✓
+            </div>
+          </div>
+
+          <div class="bg-emerald-950/50 border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+            <div>
+              <p class="text-emerald-200/80 text-xs sm:text-sm font-medium">الأجزاء المتبقية</p>
+              <p id="availableCountEl" class="text-2xl sm:text-3xl font-extrabold text-emerald-300 mt-1">30</p>
+            </div>
+            <div class="w-11 h-11 rounded-2xl bg-emerald-400/15 text-emerald-300 flex items-center justify-center text-xl font-bold">
+              📖
+            </div>
+          </div>
+
+          <div class="bg-emerald-950/50 border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+            <div>
+              <p class="text-emerald-200/80 text-xs sm:text-sm font-medium">نسبة إنجاز الختمة</p>
+              <p id="progressPercentEl" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">0%</p>
+            </div>
+            <div class="w-11 h-11 rounded-2xl bg-white/10 text-white flex items-center justify-center text-sm font-extrabold">
+              ٣٠/٣٠
+            </div>
+          </div>
+        </div>
+
+        <!-- شريط التقدم -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs sm:text-sm text-emerald-100/90">
+            <span id="syncStatusText" class="inline-flex items-center gap-1.5">
+              <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-amber-300 inline-block"></span>
+              <span>جاري الاتصال والمزامنة...</span>
+            </span>
+            <span id="progressCaption">لم يتم حجز أي جزء بعد</span>
+          </div>
+          <div class="w-full h-3.5 bg-emerald-950/80 rounded-full overflow-hidden p-0.5 border border-white/10">
+            <div
+              id="progressBarFill"
+              class="h-full rounded-full bg-gradient-to-l from-amber-300 via-amber-400 to-emerald-400 transition-all duration-500 ease-out"
+              style="width: 0%"
+            ></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-8">
+
+    <!-- قسم تسجيل الاسم واختيار الأجزاء -->
+    <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-7">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-slate-100">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-base font-bold">١</span>
+            <span>سجّل اسمك واختر الأجزاء التي ستقرأها</span>
+          </h2>
+          <p class="text-slate-500 text-xs sm:text-sm mt-1">
+            يمكنك الضغط على جزء واحد أو أكثر من الأجزاء المتاحة أدناه، ثم إدخال اسمك وتأكيد الحجز.
+          </p>
+        </div>
+
+        <div id="selectedPreviewBadge" class="inline-flex items-center gap-2 self-start lg:self-auto px-3.5 py-2 rounded-2xl bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold">
+          <span>الأجزاء المحددة حالياً:</span>
+          <span id="selectedPartsListText" class="text-emerald-700 font-extrabold">لا يوجد</span>
+        </div>
+      </div>
+
+      <form id="bookingForm" class="mt-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+        <div class="md:col-span-5">
+          <label for="participantNameInput" class="block text-sm font-bold text-slate-700 mb-1.5">
+            الاسم الكامل للمشارك <span class="text-rose-500">*</span>
+          </label>
+          <input
+            id="participantNameInput"
+            type="text"
+            required
+            maxlength="60"
+            placeholder="مثال: أحمد محمد"
+            class="w-full rounded-2xl border border-slate-300 bg-slate-50/60 focus:bg-white px-4 py-3 text-sm sm:text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition"
+          />
+        </div>
+
+        <div class="md:col-span-4">
+          <label for="participantNoteInput" class="block text-sm font-bold text-slate-700 mb-1.5">
+            ملاحظة أو نية الإهداء (اختياري)
+          </label>
+          <input
+            id="participantNoteInput"
+            type="text"
+            maxlength="80"
+            placeholder="مثال: بنية التيسير والشفاء"
+            class="w-full rounded-2xl border border-slate-300 bg-slate-50/60 focus:bg-white px-4 py-3 text-sm sm:text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition"
+          />
+        </div>
+
+        <div class="md:col-span-3 flex gap-2">
+          <button
+            id="confirmBookingBtn"
+            type="submit"
+            class="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-bold px-5 py-3 text-sm sm:text-base shadow-md shadow-emerald-700/20 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <span>تأكيد الحجز</span>
+            <span>✓</span>
+          </button>
+
+          <button
+            id="clearSelectionBtn"
+            type="button"
+            title="إلغاء التحديد"
+            class="inline-flex items-center justify-center rounded-2xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold px-3.5 py-3 text-sm transition cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- قسم شبكة الأجزاء الثلاثين -->
+    <section class="space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-filter="all"
+            class="filter-tab px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-emerald-900 text-white transition cursor-pointer"
+          >
+            الكل (<span id="filterAllCount">30</span>)
+          </button>
+          <button
+            type="button"
+            data-filter="available"
+            class="filter-tab px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+          >
+            المتاح (<span id="filterAvailableCount">30</span>)
+          </button>
+          <button
+            type="button"
+            data-filter="reserved"
+            class="filter-tab px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+          >
+            المحجوز (<span id="filterReservedCount">0</span>)
+          </button>
+        </div>
+
+        <div class="relative w-full md:w-72">
+          <input
+            id="searchJuzInput"
+            type="text"
+            placeholder="ابحث برقم الجزء أو اسم السورة..."
+            class="w-full rounded-2xl border border-slate-300 bg-slate-50 focus:bg-white pr-10 pl-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition"
+          />
+          <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">🔍</span>
+        </div>
+      </div>
+
+      <!-- شبكة البطاقات للأجزاء 1 إلى 30 -->
+      <div id="juzGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4"></div>
+    </section>
+
+    <!-- قسم سجل المشاركين -->
+    <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-7">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-slate-100">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">سجل المشاركين في الختمة</h2>
+          <p id="participantsSubtitle" class="text-slate-500 text-xs sm:text-sm mt-0.5">أسماء المشاركين مخفية عن بقية المشتركين وتظهر لك فقط عند تفعيل وضع المنظم.</p>
+        </div>
+        <span id="participantsBadgeCount" class="self-start sm:self-auto px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
+          0 مشارك
+        </span>
+      </div>
+
+      <div id="participantsList" class="mt-4 divide-y divide-slate-100">
+        <div class="py-8 text-center text-slate-400 text-sm">
+          لا توجد حجوزات مسجلة حتى الآن. كن أول المبادرين بحجز جزء من القرآن الكريم.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- تذييل الصفحة -->
+  <footer class="bg-white border-t border-slate-200 py-5 px-4 text-center text-xs sm:text-sm text-slate-500">
+    <p>نسأل الله أن يتقبل من الجميع صالح الأعمال ويجعل القرآن الكريم ربيع قلوبنا ونور صدورنا.</p>
+  </footer>
+
+  <!-- نافذة حوار مخصصة (للتأكيد، عرض الملخص، أو رمز المنظم) -->
+  <div id="customModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="modalTitle" class="font-extrabold text-slate-900 text-base sm:text-lg">تنبيه</h3>
+        <button id="modalCloseX" type="button" class="w-8 h-8 rounded-full hover:bg-slate-200/70 text-slate-500 flex items-center justify-center font-bold transition cursor-pointer">
+          ✕
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p id="modalMessage" class="text-slate-600 text-sm leading-relaxed"></p>
+        <div id="modalPinContainer" class="hidden space-y-1.5">
+          <label for="modalPinInput" class="block text-xs font-bold text-slate-700">رمز عرض الأسماء للمنظم</label>
+          <input
+            id="modalPinInput"
+            type="password"
+            maxlength="20"
+            placeholder="أدخل رمز المنظم (الافتراضي: 1447)"
+            class="w-full rounded-2xl border border-slate-300 bg-slate-50 focus:bg-white px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          />
+        </div>
+        <textarea
+          id="modalTextarea"
+          rows="8"
+          readonly
+          class="hidden w-full rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs sm:text-sm text-slate-800 leading-relaxed focus:outline-none"
+        ></textarea>
+      </div>
+      <div id="modalActions" class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2.5">
+        <button id="modalCancelBtn" type="button" class="px-4 py-2 rounded-2xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-bold transition cursor-pointer">
+          إلغاء
+        </button>
+        <button id="modalPrimaryBtn" type="button" class="px-5 py-2 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold transition cursor-pointer">
+          تأكيد
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- منطق التطبيق والمزامنة السحابية -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // بيانات الأجزاء الثلاثين للقرآن الكريم (رقم الجزء وبداية السورة التقريبية)
+    const JUZ_DATA = [
+      { juz: 1, startSurah: "الفاتحة" },
+      { juz: 2, startSurah: "البقرة" },
+      { juz: 3, startSurah: "البقرة" },
+      { juz: 4, startSurah: "آل عمران" },
+      { juz: 5, startSurah: "النساء" },
+      { juz: 6, startSurah: "النساء" },
+      { juz: 7, startSurah: "المائدة" },
+      { juz: 8, startSurah: "الأنعام" },
+      { juz: 9, startSurah: "الأعراف" },
+      { juz: 10, startSurah: "الأنفال" },
+      { juz: 11, startSurah: "التوبة" },
+      { juz: 12, startSurah: "هود" },
+      { juz: 13, startSurah: "يوسف" },
+      { juz: 14, startSurah: "الحجر" },
+      { juz: 15, startSurah: "الإسراء" },
+      { juz: 16, startSurah: "الكهف" },
+      { juz: 17, startSurah: "الأنبياء" },
+      { juz: 18, startSurah: "المؤمنون" },
+      { juz: 19, startSurah: "الفرقان" },
+      { juz: 20, startSurah: "النمل" },
+      { juz: 21, startSurah: "العنكبوت" },
+      { juz: 22, startSurah: "الأحزاب" },
+      { juz: 23, startSurah: "يس" },
+      { juz: 24, startSurah: "الزمر" },
+      { juz: 25, startSurah: "فصلت" },
+      { juz: 26, startSurah: "الأحقاف" },
+      { juz: 27, startSurah: "الذاريات" },
+      { juz: 28, startSurah: "المجادلة" },
+      { juz: 29, startSurah: "الملك" },
+      { juz: 30, startSurah: "النبأ" },
+    ];
+
+    // حالة التطبيق في الذاكرة والمزامنة
+    let reservations = {}; // مثال: { "1": { name: "أحمد", note: "...", updatedAt: 123456, ownerId: "uid" } }
+    let selectedJuzSet = new Set();
+    let activeFilter = "all"; // 'all' | 'available' | 'reserved'
+    let searchQuery = "";
+    let revealAllNamesToOrganizer = false; // الأسماء مخفية عن بقية المشتركين ولا تظهر إلا للمنظم عند التفعيل
+    const ORGANIZER_ACCESS_PIN = "1447"; // رمز عرض الأسماء للمنظم فقط (يمكن تغييره حسب الرغبة)
+    const DEFAULT_DEADLINE_MS = Date.now() + 72 * 60 * 60 * 1000; // موعد افتراضي بعد 72 ساعة من فتح الحملة
+    let campaignDeadlineMs = DEFAULT_DEADLINE_MS;
+    let isCampaignExpired = false;
+    let countdownIntervalId = null;
+    let currentUser = null;
+    let db = null;
+    let campaignDocRef = null;
+    let isCloudConnected = false;
+
+    // عناصر الواجهة
+    const juzGridEl = document.getElementById("juzGrid");
+    const reservedCountEl = document.getElementById("reservedCountEl");
+    const availableCountEl = document.getElementById("availableCountEl");
+    const progressPercentEl = document.getElementById("progressPercentEl");
+    const progressBarFillEl = document.getElementById("progressBarFill");
+    const progressCaptionEl = document.getElementById("progressCaption");
+    const filterAllCountEl = document.getElementById("filterAllCount");
+    const filterAvailableCountEl = document.getElementById("filterAvailableCount");
+    const filterReservedCountEl = document.getElementById("filterReservedCount");
+    const selectedPartsListTextEl = document.getElementById("selectedPartsListText");
+    const bookingFormEl = document.getElementById("bookingForm");
+    const participantNameInputEl = document.getElementById("participantNameInput");
+    const participantNoteInputEl = document.getElementById("participantNoteInput");
+    const confirmBookingBtnEl = document.getElementById("confirmBookingBtn");
+    const clearSelectionBtnEl = document.getElementById("clearSelectionBtn");
+    const searchJuzInputEl = document.getElementById("searchJuzInput");
+    const participantsListEl = document.getElementById("participantsList");
+    const participantsBadgeCountEl = document.getElementById("participantsBadgeCount");
+    const syncStatusTextEl = document.getElementById("syncStatusText");
+    const syncDotEl = document.getElementById("syncDot");
+    const privacyToggleBtnEl = document.getElementById("privacyToggleBtn");
+    const privacyBtnIconEl = document.getElementById("privacyBtnIcon");
+    const privacyBtnTextEl = document.getElementById("privacyBtnText");
+    const participantsSubtitleEl = document.getElementById("participantsSubtitle");
+    const deadlineCountdownTextEl = document.getElementById("deadlineCountdownText");
+    const deadlineStatusPillEl = document.getElementById("deadlineStatusPill");
+    const deadlineDatetimeInputEl = document.getElementById("deadlineDatetimeInput");
+    const saveDeadlineBtnEl = document.getElementById("saveDeadlineBtn");
+
+    // عناصر النافذة المخصصة (Modal)
+    const customModalEl = document.getElementById("customModal");
+    const modalTitleEl = document.getElementById("modalTitle");
+    const modalMessageEl = document.getElementById("modalMessage");
+    const modalPinContainerEl = document.getElementById("modalPinContainer");
+    const modalPinInputEl = document.getElementById("modalPinInput");
+    const modalTextareaEl = document.getElementById("modalTextarea");
+    const modalCancelBtnEl = document.getElementById("modalCancelBtn");
+    const modalPrimaryBtnEl = document.getElementById("modalPrimaryBtn");
+    const modalCloseXEl = document.getElementById("modalCloseX");
+    let modalPrimaryCallback = null;
+
+    // إظهار إشعار عائم أنيق
+    function showToast(message, type = "success") {
+      const toast = document.createElement("div");
+      const palette = {
+        success: "bg-emerald-900 text-white border-emerald-500/40",
+        warning: "bg-amber-900 text-amber-50 border-amber-400/40",
+        error: "bg-rose-900 text-rose-50 border-rose-400/40",
+      };
+      toast.className = `pointer-events-auto rounded-2xl border px-4 py-3 text-xs sm:text-sm font-semibold shadow-xl transition-all duration-300 ${palette[type] || palette.success}`;
+      toast.textContent = message;
+      document.getElementById("toastContainer").appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "-translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // إرجاع اسم العرض المسموح به حسب صلاحية المشاهد (المنظم أو صاحب الحجز نفسه فقط)
+    function getDisplayNameForReservation(reservation) {
+      if (!reservation || !reservation.name) return "";
+      const isOwnReservation = Boolean(currentUser && reservation.ownerId && reservation.ownerId === currentUser.uid);
+      if (revealAllNamesToOrganizer || isOwnReservation) {
+        return reservation.name;
+      }
+      return "مشارك في الختمة";
+    }
+
+    // تحويل الطابع الزمني إلى صيغة مناسبة لحقل datetime-local بالتوقيت المحلي
+    function toDatetimeLocalValue(ms) {
+      const date = new Date(ms);
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    // تحديث حالة نفاد الوقت والعدّاد التنازلي
+    function updateCountdownDisplay() {
+      const reservedCount = Object.keys(reservations).length;
+      const now = Date.now();
+      const diffMs = campaignDeadlineMs - now;
+
+      if (reservedCount >= 30) {
+        isCampaignExpired = false;
+        deadlineCountdownTextEl.textContent = "اكتملت الأجزاء الثلاثون قبل انتهاء الوقت!";
+        deadlineStatusPillEl.textContent = "مكتملة";
+        deadlineStatusPillEl.className = "px-2.5 py-1 rounded-full bg-emerald-400/25 border border-emerald-300/40 text-emerald-100 text-[11px] font-extrabold";
+        confirmBookingBtnEl.disabled = false;
+        return;
+      }
+
+      if (diffMs <= 0) {
+        isCampaignExpired = true;
+        deadlineCountdownTextEl.textContent = "انتهى الوقت المحدد لنفاذ الختمة";
+        deadlineStatusPillEl.textContent = "نفد الوقت";
+        deadlineStatusPillEl.className = "px-2.5 py-1 rounded-full bg-rose-500/25 border border-rose-400/40 text-rose-200 text-[11px] font-extrabold";
+        confirmBookingBtnEl.disabled = true;
+        return;
+      }
+
+      isCampaignExpired = false;
+      confirmBookingBtnEl.disabled = false;
+
+      const totalSeconds = Math.floor(diffMs / 1000);
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+
+      const parts = [];
+      if (days > 0) parts.push(`${days} ${days === 1 ? "يوم" : "أيام"}`);
+      parts.push(`${hours} ${hours === 1 ? "ساعة" : "ساعات"}`);
+      parts.push(`${minutes} ${minutes === 1 ? "دقيقة" : "دقائق"}`);
+      parts.push(`${seconds} ثانية`);
+
+      deadlineCountdownTextEl.textContent = `متبقي ${parts.join(" و ")}`;
+
+      if (diffMs <= 6 * 60 * 60 * 1000) {
+        deadlineStatusPillEl.textContent = "يوشك على النفاد";
+        deadlineStatusPillEl.className = "px-2.5 py-1 rounded-full bg-amber-400/25 border border-amber-300/40 text-amber-200 text-[11px] font-extrabold";
+      } else {
+        deadlineStatusPillEl.textContent = "متاح للحجز";
+        deadlineStatusPillEl.className = "px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[11px] font-extrabold";
+      }
+    }
+
+    // تشغيل مؤقت العدّاد التنازلي كل ثانية
+    function startCountdownTicker() {
+      if (countdownIntervalId) {
+        clearInterval(countdownIntervalId);
+      }
+      deadlineDatetimeInputEl.value = toDatetimeLocalValue(campaignDeadlineMs);
+      updateCountdownDisplay();
+      countdownIntervalId = setInterval(updateCountdownDisplay, 1000);
+    }
+
+    // حفظ موعد نفاد الختمة في السحابة وتحديثه محلياً
+    async function persistCampaignDeadline(nextDeadlineMs) {
+      campaignDeadlineMs = nextDeadlineMs;
+      startCountdownTicker();
+
+      if (!isCloudConnected || !campaignDocRef || !currentUser) {
+        return true;
+      }
+
+      try {
+        await setDoc(
+          campaignDocRef,
+          {
+            deadlineMs: nextDeadlineMs,
+            updatedAt: Date.now(),
+            updatedBy: currentUser.uid,
+          },
+          { merge: true }
+        );
+        return true;
+      } catch (error) {
+        console.error("خطأ أثناء حفظ موعد نفاد الختمة:", error);
+        showToast("تعذر حفظ الموعد في السحابة، تم تطبيقه في جلستك الحالية.", "warning");
+        return false;
+      }
+    }
+
+    // فتح النافذة المخصصة
+    function openModal({
+      title,
+      message,
+      textareaValue = "",
+      requirePin = false,
+      primaryText = "تأكيد",
+      showCancel = true,
+      onPrimary = null,
+    }) {
+      modalTitleEl.textContent = title;
+      modalMessageEl.textContent = message;
+      modalPrimaryBtnEl.textContent = primaryText;
+      modalCancelBtnEl.classList.toggle("hidden", !showCancel);
+      modalPrimaryCallback = onPrimary;
+
+      if (requirePin) {
+        modalPinContainerEl.classList.remove("hidden");
+        modalPinInputEl.value = "";
+        setTimeout(() => modalPinInputEl.focus(), 50);
+      } else {
+        modalPinContainerEl.classList.add("hidden");
+        modalPinInputEl.value = "";
+      }
+
+      if (textareaValue) {
+        modalTextareaEl.classList.remove("hidden");
+        modalTextareaEl.value = textareaValue;
+      } else {
+        modalTextareaEl.classList.add("hidden");
+        modalTextareaEl.value = "";
+      }
+
+      customModalEl.classList.remove("hidden");
+      customModalEl.classList.add("flex");
+    }
+
+    // إغلاق النافذة المخصصة
+    function closeModal() {
+      customModalEl.classList.add("hidden");
+      customModalEl.classList.remove("flex");
+      modalPrimaryCallback = null;
+    }
+
+    modalCloseXEl.addEventListener("click", closeModal);
+    modalCancelBtnEl.addEventListener("click", closeModal);
+    customModalEl.addEventListener("click", (e) => {
+      if (e.target === customModalEl) closeModal();
+    });
+    modalPrimaryBtnEl.addEventListener("click", async () => {
+      const enteredPin = modalPinInputEl.value.trim();
+      const cb = modalPrimaryCallback;
+      closeModal();
+      if (typeof cb === "function") {
+        await cb(enteredPin);
+      }
+    });
+
+    // تحديث شريط حالة الخصوصية وإظهار الأسماء للمنظم فقط
+    function updatePrivacyIndicator() {
+      if (revealAllNamesToOrganizer) {
+        privacyBtnIconEl.textContent = "👁️";
+        privacyBtnTextEl.textContent = "إخفاء الأسماء (وضع المنظم مفعّل)";
+        participantsSubtitleEl.textContent = "وضع المنظم مفعّل: تظهر جميع أسماء المشاركين لك فقط حالياً.";
+      } else {
+        privacyBtnIconEl.textContent = "🔒";
+        privacyBtnTextEl.textContent = "إظهار الأسماء (لك فقط)";
+        participantsSubtitleEl.textContent = "أسماء المشاركين مخفية عن بقية المشتركين وتظهر لك فقط عند تفعيل وضع المنظم.";
+      }
+    }
+
+    // تبديل وضع إظهار الأسماء للمنظم فقط عبر الرمز السري
+    privacyToggleBtnEl.addEventListener("click", () => {
+      if (revealAllNamesToOrganizer) {
+        revealAllNamesToOrganizer = false;
+        updatePrivacyIndicator();
+        renderAll();
+        showToast("تم إخفاء أسماء المشاركين عن العرض العام.", "success");
+        return;
+      }
+
+      openModal({
+        title: "إظهار الأسماء لك فقط (وضع المنظم)",
+        message: "تبقى أسماء المشاركين مخفية عن بقية المشتركين. أدخل رمز المنظم لإظهار الأسماء لك وحدك في هذه الجلسة.",
+        requirePin: true,
+        primaryText: "إظهار الأسماء",
+        showCancel: true,
+        onPrimary: (pin) => {
+          if (pin === ORGANIZER_ACCESS_PIN) {
+            revealAllNamesToOrganizer = true;
+            updatePrivacyIndicator();
+            renderAll();
+            showToast("تم إظهار الأسماء لك فقط.", "success");
+          } else {
+            showToast("رمز المنظم غير صحيح.", "error");
+          }
+        },
+      });
+    });
+
+    // تحديث حالة الاتصال بالسحابة
+    function setSyncState(mode, text) {
+      syncStatusTextEl.lastElementChild.textContent = text;
+      syncDotEl.className = "w-2.5 h-2.5 rounded-full inline-block";
+      if (mode === "online") {
+        syncDotEl.classList.add("bg-emerald-400");
+      } else if (mode === "local") {
+        syncDotEl.classList.add("bg-amber-300");
+      } else {
+        syncDotEl.classList.add("bg-rose-400");
+      }
+    }
+
+    // تهيئة Firebase والمزامنة الفورية مع احتياطي في الذاكرة إذا لم تتوفر إعدادات Firebase
+    async function initStorageAndAuth() {
+      try {
+        const hasFirebaseConfig = typeof __firebase_config !== "undefined" && __firebase_config;
+        if (!hasFirebaseConfig) {
+          isCloudConnected = false;
+          setSyncState("local", "يعمل حالياً في وضع الجلسة الفورية (يمكن ربطه بالسحابة تلقائياً)");
+          return;
+        }
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const appId = typeof __app_id !== "undefined" && __app_id ? __app_id : "default-khatmah-app";
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (!currentUser) {
+          throw new Error("تعذر إتمام تسجيل الدخول.");
+        }
+
+        // مسار وثيقة الحملة العامة (6 مقاطع: artifacts / appId / public / data / khatmah_campaigns / main_campaign)
+        campaignDocRef = doc(db, "artifacts", appId, "public", "data", "khatmah_campaigns", "main_campaign");
+        isCloudConnected = true;
+        setSyncState("online", "مزامنة مباشرة مفعّلة مع جميع المشاركين");
+
+        // الاستماع الفوري للتغييرات من جميع المشاركين
+        onSnapshot(
+          campaignDocRef,
+          (snapshot) => {
+            if (snapshot.exists()) {
+              const data = snapshot.data() || {};
+              if (typeof data.deadlineMs === "number" && Number.isFinite(data.deadlineMs) && data.deadlineMs > 0) {
+                campaignDeadlineMs = data.deadlineMs;
+                startCountdownTicker();
+              }
+              const incomingReservations = data.reservations && typeof data.reservations === "object"
+                ? data.reservations
+                : {};
+              reservations = { ...incomingReservations };
+
+              // إزالة أي جزء تم حجزه من قبل شخص آخر من قائمة التحديد الحالية للمستخدم
+              selectedJuzSet.forEach((juzNum) => {
+                if (reservations[String(juzNum)]) {
+                  selectedJuzSet.delete(juzNum);
+                }
+              });
+            } else {
+              // إنشاء وثيقة الحملة لأول مرة
+              setDoc(campaignDocRef, { reservations: {}, deadlineMs: campaignDeadlineMs, updatedAt: Date.now() }, { merge: true }).catch((err) => {
+                console.error("خطأ في تهيئة وثيقة الختمة:", err);
+              });
+              reservations = {};
+            }
+            renderAll();
+          },
+          (error) => {
+            console.error("خطأ أثناء المزامنة الفورية:", error);
+            isCloudConnected = false;
+            setSyncState("local", "تعذرت المزامنة السحابية؛ يعمل محلياً في هذه الجلسة");
+          }
+        );
+      } catch (err) {
+        console.error("خطأ تهيئة التخزين:", err);
+        isCloudConnected = false;
+        setSyncState("local", "يعمل حالياً في وضع الجلسة الفورية");
+      }
+    }
+
+    // حفظ حالة الحجوزات في السحابة
+    async function persistReservations(nextReservations) {
+      reservations = nextReservations;
+      renderAll();
+
+      if (!isCloudConnected || !campaignDocRef || !currentUser) {
+        return true;
+      }
+
+      try {
+        await setDoc(
+          campaignDocRef,
+          {
+            reservations: nextReservations,
+            deadlineMs: campaignDeadlineMs,
+            updatedAt: Date.now(),
+            updatedBy: currentUser.uid,
+          },
+          { merge: true }
+        );
+        return true;
+      } catch (error) {
+        console.error("خطأ أثناء حفظ الحجز:", error);
+        showToast("حدث خطأ أثناء حفظ البيانات، يرجى المحاولة مرة أخرى.", "error");
+        return false;
+      }
+    }
+
+    // تحديث الإحصائيات وشريط التقدم والعدّاد
+    function updateStats() {
+      const reservedCount = Object.keys(reservations).length;
+      const availableCount = 30 - reservedCount;
+      const percent = Math.round((reservedCount / 30) * 100);
+
+      reservedCountEl.textContent = reservedCount;
+      availableCountEl.textContent = availableCount;
+      progressPercentEl.textContent = `${percent}%`;
+      progressBarFillEl.style.width = `${percent}%`;
+
+      filterAllCountEl.textContent = 30;
+      filterAvailableCountEl.textContent = availableCount;
+      filterReservedCountEl.textContent = reservedCount;
+
+      if (reservedCount === 0) {
+        progressCaptionEl.textContent = "لم يتم حجز أي جزء بعد";
+      } else if (reservedCount === 30) {
+        progressCaptionEl.textContent = "ما شاء الله! اكتملت جميع أجزاء الختمة الثلاثين";
+      } else {
+        progressCaptionEl.textContent = `تم حجز ${reservedCount} من أصل 30 جزءاً`;
+      }
+
+      updateCountdownDisplay();
+    }
+
+    // تحديث نص الأجزاء المحددة حالياً
+    function updateSelectedPreview() {
+      if (selectedJuzSet.size === 0) {
+        selectedPartsListTextEl.textContent = "لا يوجد";
+        return;
+      }
+      const sorted = Array.from(selectedJuzSet).sort((a, b) => a - b);
+      selectedPartsListTextEl.textContent = sorted.map((n) => `الجزء ${n}`).join("، ");
+    }
+
+    // رسم شبكة الأجزاء الثلاثين
+    function renderJuzGrid() {
+      const normalizedSearch = searchQuery.trim().toLowerCase();
+
+      const filteredJuz = JUZ_DATA.filter((item) => {
+        const isReserved = Boolean(reservations[String(item.juz)]);
+        if (activeFilter === "available" && isReserved) return false;
+        if (activeFilter === "reserved" && !isReserved) return false;
+
+        if (normalizedSearch) {
+          const matchNumber = String(item.juz).includes(normalizedSearch) || `الجزء ${item.juz}`.includes(normalizedSearch);
+          const matchSurah = item.startSurah.toLowerCase().includes(normalizedSearch);
+          return matchNumber || matchSurah;
+        }
+        return true;
+      });
+
+      juzGridEl.innerHTML = "";
+
+      if (filteredJuz.length === 0) {
+        juzGridEl.innerHTML = `
+          <div class="col-span-full bg-white border border-slate-200 rounded-3xl p-8 text-center text-slate-500 text-sm">
+            لا توجد أجزاء مطابقة لخيار التصفية أو البحث الحالي.
+          </div>
+        `;
+        return;
+      }
+
+      filteredJuz.forEach((item) => {
+        const key = String(item.juz);
+        const reservation = reservations[key];
+        const isReserved = Boolean(reservation);
+        const isSelected = selectedJuzSet.has(item.juz);
+
+        const card = document.createElement("div");
+        card.className = [
+          "group relative rounded-2xl border p-4 transition-all duration-200 flex flex-col justify-between min-h-[146px]",
+          isReserved
+            ? "bg-amber-50/70 border-amber-300/80 shadow-xs"
+            : isSelected
+            ? "bg-emerald-50 border-emerald-600 ring-2 ring-emerald-500/30 shadow-md cursor-pointer"
+            : "bg-white border-slate-200/90 hover:border-emerald-400 hover:shadow-md cursor-pointer",
+        ].join(" ");
+
+        if (!isReserved) {
+          card.addEventListener("click", () => {
+            if (isCampaignExpired) {
+              showToast("انتهى الوقت المحدد لنفاذ الختمة ولا يمكن اختيار أجزاء جديدة.", "warning");
+              return;
+            }
+            if (selectedJuzSet.has(item.juz)) {
+              selectedJuzSet.delete(item.juz);
+            } else {
+              selectedJuzSet.add(item.juz);
+            }
+            updateSelectedPreview();
+            renderJuzGrid();
+          });
+        }
+
+        const statusBadge = isReserved
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-200/80 text-amber-950">محجوز</span>`
+          : isSelected
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white">محدد ✓</span>`
+          : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">متاح</span>`;
+
+        const displayedName = isReserved ? getDisplayNameForReservation(reservation) : "";
+
+        const bodyContent = isReserved
+          ? `
+            <div class="mt-3 space-y-1">
+              <p class="text-xs text-amber-900/75 font-medium">حجز بواسطة:</p>
+              <p class="text-sm font-extrabold text-slate-900 truncate" title="${escapeHtml(displayedName)}">${escapeHtml(displayedName)}</p>
+              ${reservation.note ? `<p class="text-[11px] text-amber-900/80 line-clamp-1" title="${escapeHtml(reservation.note)}">✦ ${escapeHtml(reservation.note)}</p>` : ""}
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-amber-200/80 flex items-center justify-between">
+              <span class="text-[11px] text-slate-500">يبدأ من ${item.startSurah}</span>
+              <button
+                type="button"
+                data-release-juz="${item.juz}"
+                class="release-juz-btn text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer"
+              >
+                إلغاء الحجز
+              </button>
+            </div>
+          `
+          : `
+            <div class="mt-3">
+              <p class="text-xs text-slate-400">يبدأ من سورة</p>
+              <p class="font-quran text-lg font-bold text-slate-800 mt-0.5">${item.startSurah}</p>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] font-semibold ${isSelected ? "text-emerald-700" : "text-slate-400 group-hover:text-emerald-700"}">
+              <span>${isSelected ? "سيتم حجزه عند التأكيد" : "اضغط لاختيار الجزء"}</span>
+              <span>←</span>
+            </div>
+          `;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-base sm:text-lg font-extrabold text-slate-900">الجزء ${item.juz}</span>
+            ${statusBadge}
+          </div>
+          ${bodyContent}
+        `;
+
+        juzGridEl.appendChild(card);
+      });
+
+      // ربط أزرار إلغاء الحجز للأجزاء المحجوزة
+      document.querySelectorAll(".release-juz-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const juzNumber = btn.getAttribute("data-release-juz");
+          const currentRes = reservations[juzNumber];
+          if (!currentRes) return;
+
+          const displayName = getDisplayNameForReservation(currentRes);
+
+          openModal({
+            title: `إلغاء حجز الجزء ${juzNumber}`,
+            message: `هل تريد إتاحة الجزء ${juzNumber} مرة أخرى وإلغاء الحجز المسجل باسم "${displayName}"؟`,
+            primaryText: "نعم، إلغاء الحجز",
+            onPrimary: async () => {
+              const updated = { ...reservations };
+              delete updated[juzNumber];
+              const saved = await persistReservations(updated);
+              if (saved) {
+                showToast(`تم إلغاء حجز الجزء ${juzNumber} وأصبح متاحاً.`, "success");
+              }
+            },
+          });
+        });
+      });
+    }
+
+    // رسم قائمة المشاركين المجمّعة حسب الاسم أو الحجز
+    function renderParticipantsList() {
+      const entries = Object.entries(reservations)
+        .map(([juzKey, info]) => ({
+          juz: Number(juzKey),
+          name: info.name || "مشارك",
+          displayName: getDisplayNameForReservation(info),
+          note: info.note || "",
+          updatedAt: info.updatedAt || 0,
+        }))
+        .sort((a, b) => a.juz - b.juz);
+
+      if (entries.length === 0) {
+        participantsBadgeCountEl.textContent = "0 مشارك";
+        participantsListEl.innerHTML = `
+          <div class="py-8 text-center text-slate-400 text-sm">
+            لا توجد حجوزات مسجلة حتى الآن. كن أول المبادرين بحجز جزء من القرآن الكريم.
+          </div>
+        `;
+        return;
+      }
+
+      // تجميع الأجزاء لكل مشارك مع الحفاظ على سريّة الأسماء لغير المنظم
+      const groupedMap = new Map();
+      entries.forEach((entry, index) => {
+        const groupKey = revealAllNamesToOrganizer
+          ? `${entry.name.trim().toLowerCase()}__${entry.note.trim().toLowerCase()}`
+          : `anonymous_group_${index}`;
+
+        if (!groupedMap.has(groupKey)) {
+          groupedMap.set(groupKey, {
+            name: entry.displayName,
+            note: revealAllNamesToOrganizer ? entry.note : "",
+            juzList: [],
+            latestTime: entry.updatedAt,
+          });
+        }
+        const group = groupedMap.get(groupKey);
+        group.juzList.push(entry.juz);
+        if (entry.updatedAt > group.latestTime) {
+          group.latestTime = entry.updatedAt;
+        }
+      });
+
+      const groupedList = Array.from(groupedMap.values()).sort((a, b) => a.juzList[0] - b.juzList[0]);
+      participantsBadgeCountEl.textContent = `${groupedList.length} ${groupedList.length === 1 ? "مشارك" : "مشاركين"}`;
+
+      participantsListEl.innerHTML = groupedList
+        .map(
+          (person) => `
+          <div class="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+            <div class="space-y-0.5">
+              <p class="font-bold text-slate-900 text-sm sm:text-base">${escapeHtml(person.name)}</p>
+              ${person.note ? `<p class="text-xs text-emerald-700 font-medium">✦ ${escapeHtml(person.note)}</p>` : ""}
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${person.juzList
+                .map(
+                  (jNum) =>
+                    `<span class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-xs font-bold">الجزء ${jNum}</span>`
+                )
+                .join("")}
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    // إعادة رسم الواجهة بالكامل
+    function renderAll() {
+      updateStats();
+      updateSelectedPreview();
+      renderJuzGrid();
+      renderParticipantsList();
+    }
+
+    // تأمين النصوص من أي وسوم HTML
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // تأكيد حجز الأجزاء المحددة
+    bookingFormEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      if (isCampaignExpired) {
+        showToast("انتهى الوقت المحدد لنفاذ الختمة ولا يمكن تسجيل حجوزات جديدة.", "warning");
+        return;
+      }
+
+      const rawName = participantNameInputEl.value.trim();
+      const rawNote = participantNoteInputEl.value.trim();
+
+      if (!rawName) {
+        showToast("يرجى إدخال اسم المشارك أولاً.", "warning");
+        participantNameInputEl.focus();
+        return;
+      }
+
+      if (selectedJuzSet.size === 0) {
+        showToast("يرجى اختيار جزء واحد على الأقل من الأجزاء المتاحة.", "warning");
+        return;
+      }
+
+      // التحقق من عدم حجز أي جزء من المحددين بواسطة شخص آخر للتو
+      const conflicts = [];
+      selectedJuzSet.forEach((jNum) => {
+        if (reservations[String(jNum)]) {
+          conflicts.push(jNum);
+        }
+      });
+
+      if (conflicts.length > 0) {
+        conflicts.forEach((c) => selectedJuzSet.delete(c));
+        renderAll();
+        showToast(`تم حجز (${conflicts.map((n) => `الجزء ${n}`).join("، ")}) مسبقاً، يرجى اختيار أجزاء متاحة.`, "warning");
+        return;
+      }
+
+      const nextReservations = { ...reservations };
+      const now = Date.now();
+      const chosenNumbers = Array.from(selectedJuzSet).sort((a, b) => a - b);
+
+      chosenNumbers.forEach((jNum) => {
+        nextReservations[String(jNum)] = {
+          name: rawName,
+          note: rawNote,
+          updatedAt: now,
+          ownerId: currentUser ? currentUser.uid : "local-session",
+        };
+      });
+
+      const saved = await persistReservations(nextReservations);
+      if (saved) {
+        selectedJuzSet.clear();
+        participantNoteInputEl.value = "";
+        updateSelectedPreview();
+        renderAll();
+        showToast(
+          `تم تسجيل حجز (${chosenNumbers.map((n) => `الجزء ${n}`).join("، ")}) باسم ${rawName} بنجاح.`,
+          "success"
+        );
+      }
+    });
+
+    // زر مسح التحديد الحالي
+    clearSelectionBtnEl.addEventListener("click", () => {
+      selectedJuzSet.clear();
+      updateSelectedPreview();
+      renderJuzGrid();
+    });
+
+    // أزرار التصفية (الكل / المتاح / المحجوز)
+    document.querySelectorAll(".filter-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        activeFilter = tab.getAttribute("data-filter");
+        document.querySelectorAll(".filter-tab").forEach((t) => {
+          const isActive = t.getAttribute("data-filter") === activeFilter;
+          t.className = isActive
+            ? "filter-tab px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-emerald-900 text-white transition cursor-pointer"
+            : "filter-tab px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer";
+        });
+        renderJuzGrid();
+      });
+    });
+
+    // البحث المباشر
+    searchJuzInputEl.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderJuzGrid();
+    });
+
+    // نسخ نص إلى الحافظة باستخدام execCommand لضمان التوافق داخل الإطارات المدمجة
+    function copyStringToClipboard(text, successMsg) {
+      try {
+        const tempTextarea = document.createElement("textarea");
+        tempTextarea.value = text;
+        tempTextarea.setAttribute("readonly", "");
+        tempTextarea.style.position = "fixed";
+        tempTextarea.style.top = "-9999px";
+        document.body.appendChild(tempTextarea);
+        tempTextarea.select();
+        const successful = document.execCommand("copy");
+        document.body.removeChild(tempTextarea);
+
+        if (successful) {
+          showToast(successMsg, "success");
+        } else {
+          showToast("تعذر النسخ تلقائياً، يمكنك النسخ يدوياً.", "warning");
+        }
+      } catch (err) {
+        console.error("خطأ أثناء النسخ:", err);
+        showToast("تعذر النسخ إلى الحافظة.", "error");
+      }
+    }
+
+    // نسخ رابط الحملة لمشاركته مع الآخرين
+    document.getElementById("shareLinkBtn").addEventListener("click", () => {
+      const shareUrl = window.location.href;
+      copyStringToClipboard(shareUrl, "تم نسخ رابط الحملة! يمكنك إرساله للمشاركين الآن.");
+    });
+
+    // تصدير ملخص حالة الختمة
+    document.getElementById("exportSummaryBtn").addEventListener("click", () => {
+      const reservedCount = Object.keys(reservations).length;
+      const availableList = JUZ_DATA.filter((j) => !reservations[String(j.juz)]).map((j) => j.juz);
+      const reservedLines = JUZ_DATA.filter((j) => reservations[String(j.juz)]).map((j) => {
+        const r = reservations[String(j.juz)];
+        const shownName = getDisplayNameForReservation(r);
+        return `- الجزء ${j.juz}: ${shownName}${r.note && revealAllNamesToOrganizer ? ` (${r.note})` : ""}`;
+      });
+
+      const summaryText = [
+        "📖 ملخص حملة ختمة القرآن الكريم",
+        `الحالة: ${reservedCount} محجوز من أصل 30 جزءاً (المتبقي: ${30 - reservedCount})`,
+        `الأجزاء المتاحة: ${availableList.length ? availableList.join("، ") : "لا يوجد (اكتملت الختمة)"}`,
+        "",
+        "الأجزاء المحجوزة:",
+        reservedLines.length ? reservedLines.join("\n") : "لا توجد أجزاء محجوزة بعد.",
+      ].join("\n");
+
+      openModal({
+        title: "ملخص حالة الختمة",
+        message: "يمكنك نسخ الملخص التالي ومشاركته عبر واتساب أو تيليغرام:",
+        textareaValue: summaryText,
+        primaryText: "نسخ الملخص",
+        showCancel: true,
+        onPrimary: () => {
+          copyStringToClipboard(summaryText, "تم نسخ ملخص الختمة بنجاح.");
+        },
+      });
+    });
+
+    // إعادة ضبط الحملة بالكامل
+    document.getElementById("resetCampaignBtn").addEventListener("click", () => {
+      openModal({
+        title: "إعادة ضبط الحملة",
+        message: "هل أنت متأكد من مسح جميع الحجوزات الحالية وإعادة إتاحة جميع الأجزاء الثلاثين من جديد؟",
+        primaryText: "نعم، إعادة الضبط",
+        onPrimary: async () => {
+          selectedJuzSet.clear();
+          const saved = await persistReservations({});
+          if (saved) {
+            showToast("تمت إعادة ضبط الختمة وإتاحة جميع الأجزاء الثلاثين.", "success");
+          }
+        },
+      });
+    });
+
+    // حفظ موعد نفاد الختمة الجديد من قبل المنظم
+    saveDeadlineBtnEl.addEventListener("click", async () => {
+      const val = deadlineDatetimeInputEl.value;
+      if (!val) {
+        showToast("يرجى اختيار تاريخ ووقت صحيح لنفاذ الختمة.", "warning");
+        return;
+      }
+
+      const parsedMs = new Date(val).getTime();
+      if (!Number.isFinite(parsedMs)) {
+        showToast("صيغة التاريخ والوقت غير صالحة.", "warning");
+        return;
+      }
+
+      await persistCampaignDeadline(parsedMs);
+      showToast("تم تحديث موعد نفاذ الختمة بنجاح.", "success");
+    });
+
+    // بدء تشغيل التطبيق
+    startCountdownTicker();
+    updatePrivacyIndicator();
+    renderAll();
+    initStorageAndAuth();
+  </script>
+</body>
+</html>
